@@ -1,363 +1,659 @@
 ---
+import {
+  ArrowRight,
+  ArrowUp,
+  BookOpen,
+  Briefcase,
+  ClipboardList,
+  GraduationCap,
+  HeartHandshake,
+  Search,
+  UsersRound,
+  Wrench,
+  X,
+} from '@lucide/astro';
 import Callout from '../components/Callout.astro';
 import StaffCard from '../components/StaffCard.astro';
 import PageLayout from '../layouts/PageLayout.astro';
-import { getStaffByArea, staff, staffAreas } from '../data/staff';
+import { getStaffByArea, staff, staffAreas, type StaffArea } from '../data/staff';
+
+const areaIcons: Record<StaffArea, typeof BookOpen> = {
+  direccion: Briefcase,
+  'tecnico-pedagogico': GraduationCap,
+  gestion: ClipboardList,
+  especialistas: HeartHandshake,
+  docentes: BookOpen,
+  asistentes: UsersRound,
+  auxiliares: Wrench,
+};
+
+const directoryAreas = staffAreas.map((area) => ({
+  ...area,
+  members: getStaffByArea(area.id),
+  icon: areaIcons[area.id],
+}));
 ---
 
 <PageLayout
   title="Personal"
   description="Conoce a las personas que acompañan el aprendizaje, el bienestar y la vida diaria del Colegio Conquistadores."
   canonicalPath="/personal/"
+  heroVariant="staff"
   breadcrumbs={[
     { label: 'Inicio', href: '/' },
     { label: 'Personal' },
   ]}
 >
-  <section class="page-section page-section--surface staff-overview" aria-labelledby="equipo-title">
+  <div class="staff-page" data-staff-directory>
     <div class="container">
-      <div class="staff-overview__intro">
-        <div>
+      <section class="staff-overview" aria-labelledby="equipo-title">
+        <div class="staff-overview__copy">
           <h2 id="equipo-title">Personas que acompañan el aprendizaje</h2>
-          <p>
-            Conoce cómo se organiza el equipo del colegio, desde la dirección y el apoyo
-            pedagógico hasta la convivencia, la enseñanza y los servicios cotidianos.
-          </p>
+          <p>Conoce al equipo de dirección, enseñanza, apoyo pedagógico, convivencia y servicios del colegio.</p>
         </div>
-        <p class="staff-overview__summary">
-          <strong>{staff.length}</strong> integrantes
-          <span aria-hidden="true">·</span>
-          <strong>{staffAreas.length}</strong> áreas
-        </p>
-      </div>
 
-      <div class="staff-index">
-        <div class="staff-index__heading">
-          <h3 id="staff-index-title">Explora las áreas</h3>
-          <p>Selecciona una para ir directo a su equipo.</p>
-        </div>
-        <nav id="staff-index" class="staff-jump" aria-labelledby="staff-index-title">
-          {
-            staffAreas.map((area) => {
-              const memberCount = getStaffByArea(area.id).length;
-
-              return (
-                <a
-                  href={`#${area.id}`}
-                  aria-label={`Ir a ${area.label}, ${memberCount} integrantes`}
-                >
-                  <span class="staff-jump__label">{area.shortLabel}</span>
-                  <span class="staff-jump__count" aria-hidden="true">{memberCount}</span>
-                </a>
-              );
-            })
-          }
-        </nav>
-      </div>
-
-      <p class="staff-note">
-        Esta nómina refleja la organización presentada por el colegio. Para confirmar una función
-        o contactar a una persona, utiliza los canales oficiales.
-      </p>
-    </div>
-  </section>
-
-  {
-    staffAreas.map((area, index) => {
-      const members = getStaffByArea(area.id);
-
-      return (
-        <section
-          class:list={[
-            'page-section',
-            'staff-section',
-            { 'staff-section--alternate': index % 2 === 0 },
-          ]}
-          id={area.id}
-          aria-labelledby={`${area.id}-title`}
-        >
-          <div class="container">
-            <header class="staff-section__heading">
-              <div class="staff-section__titlegroup">
-                <h2 class="staff-section__title" id={`${area.id}-title`}>{area.label}</h2>
-                <p>{area.description}</p>
-              </div>
-              <a class="staff-section__back" href="#staff-index">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M12 19V5m-7 7 7-7 7 7" />
-                </svg>
-                Volver al índice
-              </a>
-            </header>
-            <div class="staff-grid">
-              {members.map((member) => <StaffCard member={member} />)}
-            </div>
+        <form class="staff-search" role="search" aria-label="Directorio del personal" data-staff-search>
+          <label for="staff-query">Buscar en el equipo</label>
+          <div class="staff-search__field">
+            <Search size={20} aria-hidden="true" />
+            <input id="staff-query" type="search" placeholder="Nombre o cargo" autocomplete="off" />
+            <button type="reset" aria-label="Limpiar búsqueda" data-staff-clear hidden>
+              <X size={19} aria-hidden="true" />
+            </button>
           </div>
-        </section>
-      );
-    })
-  }
+          <p data-staff-count aria-live="polite" aria-atomic="true">
+            {staff.length} integrantes en {directoryAreas.length} áreas
+          </p>
+        </form>
+      </section>
 
-  <Callout slot="cta" title="¿Necesitas contactar al equipo?" variant="soft">
-    <p>Escríbenos o llámanos a través de los canales oficiales del colegio.</p>
-    <div slot="actions">
-      <a class="button button--primary" href="/#contacto">Ver contacto</a>
-      <a class="button text-link" href="/quienes-somos/">Quiénes somos</a>
+      <div class="staff-directory">
+        <nav class="staff-index" id="staff-index" aria-labelledby="staff-index-title" tabindex="-1" data-staff-index>
+          <h2 id="staff-index-title">Áreas del colegio</h2>
+          <ul role="list">
+            {directoryAreas.map(({ id, shortLabel, members, icon: Icon }) => (
+              <li data-staff-link>
+                <a href={'#' + id}>
+                  <Icon size={18} stroke-width={1.8} aria-hidden="true" />
+                  <span>{shortLabel}</span>
+                  <span class="staff-index__count">
+                    <span data-staff-area-count>{members.length}</span>
+                    <span class="sr-only">integrantes</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div class="staff-directory__areas">
+          <div class="staff-empty" data-staff-empty hidden>
+            <Search size={33} stroke-width={1.6} aria-hidden="true" />
+            <h2>No encontramos coincidencias</h2>
+            <p>Prueba con otro nombre o cargo.</p>
+          </div>
+          {directoryAreas.map((area) => {
+            const Icon = area.icon;
+            return (
+              <section
+                class="staff-section"
+                id={area.id}
+                aria-labelledby={area.id + '-title'}
+                tabindex="-1"
+                data-staff-area
+              >
+                <header class="staff-section__heading">
+                  <span class="staff-section__icon">
+                    <Icon size={24} stroke-width={1.8} aria-hidden="true" />
+                  </span>
+                  <div class="staff-section__titlegroup">
+                    <h2 id={area.id + '-title'}>{area.label}</h2>
+                    <p>{area.description}</p>
+                  </div>
+                  <a class="staff-section__back" href="#staff-index">
+                    <ArrowUp size={16} aria-hidden="true" />
+                    <span>Volver a las áreas</span>
+                  </a>
+                </header>
+                <div class="staff-grid">
+                  {area.members.map((member) => <StaffCard member={member} />)}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="staff-contact">
+        <Callout title="¿Necesitas contactar al equipo?">
+          <p>Para confirmar una función o contactar a alguien, usa los canales oficiales del colegio.</p>
+          <div class="staff-contact__actions" slot="actions">
+            <a class="button button--primary" href="/#contacto">
+              Ver contacto
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
+            <a class="button button--secondary" href="/quienes-somos/">Quiénes somos</a>
+          </div>
+        </Callout>
+      </div>
     </div>
-  </Callout>
+  </div>
 </PageLayout>
 
+<script>
+  const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+  function enableDirectory(root: HTMLElement) {
+    const form = root.querySelector<HTMLFormElement>('[data-staff-search]');
+    const input = form?.querySelector<HTMLInputElement>('input');
+    const clear = form?.querySelector<HTMLButtonElement>('[data-staff-clear]');
+    const total = form?.querySelector<HTMLElement>('[data-staff-count]');
+    const empty = root.querySelector<HTMLElement>('[data-staff-empty]');
+    const index = root.querySelector<HTMLElement>('[data-staff-index]');
+    if (!form || !input || !clear || !total || !empty || !index) return;
+
+    const areas = [...index.querySelectorAll<HTMLElement>('[data-staff-link]')].flatMap((item) => {
+      const link = item.querySelector('a');
+      const counter = item.querySelector<HTMLElement>('[data-staff-area-count]');
+      const section = link && document.getElementById(link.hash.slice(1));
+      if (!link || !counter || !section) return [];
+      const members = [...section.querySelectorAll<HTMLElement>('[data-staff-member]')].map((card) => ({
+        card,
+        searchable: normalize(card.dataset.staffMember ?? ''),
+      }));
+      return [{ item, link, counter, section, members }];
+    });
+
+    let current: HTMLAnchorElement | undefined;
+    let activationOffset = 0;
+    let frame = 0;
+
+    const updateActiveArea = () => {
+      frame = 0;
+      let next: HTMLAnchorElement | undefined;
+      for (const { link, section } of areas) {
+        if (!section.hidden && section.getBoundingClientRect().top <= activationOffset) next = link;
+      }
+      if (next === current) return;
+      current?.removeAttribute('aria-current');
+      next?.setAttribute('aria-current', 'location');
+      current = next;
+    };
+
+    const measure = () => {
+      activationOffset = (Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 32;
+      updateActiveArea();
+    };
+
+    const filterMembers = () => {
+      const query = normalize(input.value.trim());
+      const words = query.split(/\s+/);
+      let people = 0;
+      let matchingAreas = 0;
+
+      for (const { item, counter, section, members } of areas) {
+        let matches = 0;
+        for (const { card, searchable } of members) {
+          const visible = words.every((word) => searchable.includes(word));
+          card.hidden = !visible;
+          if (visible) matches += 1;
+        }
+        item.hidden = section.hidden = matches === 0;
+        counter.textContent = String(matches);
+        people += matches;
+        if (matches > 0) matchingAreas += 1;
+      }
+
+      index.hidden = people === 0;
+      empty.hidden = people > 0;
+      clear.hidden = input.value === '';
+      total.textContent = people === 0
+        ? '0 coincidencias'
+        : people + (people === 1 ? ' integrante en ' : ' integrantes en ')
+          + matchingAreas + (matchingAreas === 1 ? ' área' : ' áreas');
+      updateActiveArea();
+    };
+
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.addEventListener('input', filterMembers);
+    form.addEventListener('reset', () => {
+      requestAnimationFrame(() => {
+        filterMembers();
+        input.focus();
+      });
+    });
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', () => {
+      if (!frame) frame = requestAnimationFrame(updateActiveArea);
+    }, { passive: true });
+
+    measure();
+    filterMembers();
+  }
+
+  const directory = document.querySelector<HTMLElement>('[data-staff-directory]');
+  if (directory) enableDirectory(directory);
+</script>
+
 <style>
-  .staff-overview__intro {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-5);
-    margin-block-end: var(--space-7);
+  :global(.page-content):has(> .staff-page) {
+    overflow-clip-margin: 2rem;
   }
 
-  .staff-overview__intro > div {
-    max-width: var(--container-narrow);
+  .staff-page {
+    padding-block-end: clamp(3rem, 6vw, 5.5rem);
+    background:
+      radial-gradient(ellipse 40rem 26rem at 100% 0, rgb(230 184 63 / 0.11), transparent 88%),
+      radial-gradient(ellipse 46rem 39rem at 0 45%, rgb(29 47 112 / 0.07), transparent 88%),
+      linear-gradient(180deg, var(--color-surface-soft), var(--color-surface) 19%, var(--color-surface-soft) 70%, var(--color-surface));
   }
 
-  .staff-overview__intro h2 {
+  .staff-page :global([hidden]) {
+    display: none !important;
+  }
+
+  .staff-overview {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2.75rem);
+    padding: clamp(1.15rem, 3.4vw, 2.6rem);
+    border-radius: var(--radius-lg);
+    background: white;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1.4rem);
+  }
+
+  .staff-overview h2 {
+    max-width: 26ch;
     margin-block-end: var(--space-3);
-    font-size: var(--font-size-2xl);
+    font-size: clamp(1.55rem, 1.15rem + 1.7vw, 2.65rem);
   }
 
-  .staff-overview__intro > div > p {
-    max-width: 65ch;
+  .staff-overview h2::after {
+    display: block;
+    width: 2.75rem;
+    height: 0.23rem;
+    margin-block-start: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .staff-overview__copy p {
+    max-width: 64ch;
     margin: 0;
     color: var(--color-text-muted);
-    font-size: var(--font-size-lg);
   }
 
-  .staff-overview__summary {
+  .staff-search {
+    display: grid;
+    min-width: 0;
+    gap: var(--space-2);
+  }
+
+  @media (scripting: none) {
+    .staff-search {
+      display: none;
+    }
+  }
+
+  .staff-search label {
+    color: var(--color-primary-deep);
+    font-size: var(--font-size-sm);
+    font-weight: 850;
+  }
+
+  .staff-search__field {
     display: flex;
-    flex: 0 0 auto;
+    min-height: 3rem;
     align-items: center;
     gap: var(--space-2);
-    margin: 0 0 0.15rem;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-    white-space: nowrap;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
+    color: var(--color-primary-alt);
   }
 
-  .staff-overview__summary strong {
+  .staff-search__field:focus-within {
+    border-color: var(--color-primary-alt);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .staff-search__field svg {
+    flex: none;
+  }
+
+  .staff-search input {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.9rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    outline: none;
+  }
+
+  .staff-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .staff-search button {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    padding: 0;
+    margin-inline-end: calc(-1 * var(--space-2));
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
     color: var(--color-primary);
-    font-size: var(--font-size-base);
+    cursor: pointer;
+  }
+
+  .staff-search button:hover {
+    background: white;
+  }
+
+  .staff-search p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 750;
+  }
+
+  .staff-directory {
+    display: grid;
+    align-items: start;
+    gap: clamp(1.35rem, 3vw, 2.75rem);
+  }
+
+  .staff-directory__areas {
+    min-width: 0;
   }
 
   .staff-index {
-    padding-block: var(--space-5);
-    border-block: 1px solid var(--color-border);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
   }
 
-  .staff-index__heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+  .staff-index h2 {
+    padding-inline: var(--space-2);
+    margin-block-end: var(--space-2);
+    font-size: 1.06rem;
+  }
+
+  .staff-index ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .staff-index li {
+    display: grid;
+    min-width: 0;
+  }
+
+  .staff-index a {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem var(--space-2);
+    border-radius: var(--radius-md);
+    color: var(--color-primary-deep);
+    font-size: clamp(0.76rem, 0.7rem + 0.25vw, 0.9rem);
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .staff-index a:hover,
+  .staff-index a:focus-visible {
+    background: var(--color-surface-soft);
+  }
+
+  .staff-index a[aria-current='location'] {
+    background: color-mix(in srgb, var(--color-accent) 24%, white);
+  }
+
+  .staff-index a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .staff-index svg {
+    color: var(--color-primary-alt);
+  }
+
+  .staff-index__count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .staff-section {
+    padding-block: clamp(0.7rem, 1.4vw, 1.25rem) clamp(1.3rem, 3.6vw, 3.15rem);
+  }
+
+  .staff-section:not([hidden]) ~ .staff-section:not([hidden]) {
+    border-block-start: 1px solid var(--color-border);
+    padding-block-start: clamp(1.4rem, 3.2vw, 2.85rem);
+  }
+
+  .staff-index:focus-visible {
+    outline-offset: 0.35rem;
+  }
+
+  .staff-section:focus-visible {
+    outline: none;
+  }
+
+  .staff-section:focus-visible .staff-section__icon {
+    outline: 2px solid var(--color-primary-alt);
+    outline-offset: 3px;
+  }
+
+  .staff-section__heading {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
     gap: var(--space-3);
     margin-block-end: var(--space-4);
   }
 
-  .staff-index__heading h3 {
-    margin: 0;
-    font-size: var(--font-size-lg);
-  }
-
-  .staff-index__heading p {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-  }
-
-  .staff-jump {
+  .staff-section__icon {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-  }
-
-  .staff-jump a {
-    min-width: 0;
-    min-height: 4rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-3);
-    padding: 0.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-primary-deep);
-    font-size: var(--font-size-sm);
-    font-weight: 800;
-    line-height: 1.3;
-    text-decoration: none;
-    transition:
-      border-color var(--transition-fast),
-      background-color var(--transition-fast),
-      color var(--transition-fast);
-  }
-
-  .staff-jump a:hover {
-    border-color: var(--color-primary-alt);
-    background: #f8f9fb;
-    color: var(--color-primary);
-  }
-
-  .staff-jump__label {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .staff-jump__count {
-    min-width: 1.7rem;
-    min-height: 1.7rem;
-    display: grid;
+    width: clamp(2.45rem, 4vw, 3.2rem);
+    aspect-ratio: 1;
     place-items: center;
-    border-radius: 50%;
-    background: var(--color-surface-soft);
-    color: var(--color-primary);
-    font-size: var(--font-size-xs);
-    font-variant-numeric: tabular-nums;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-accent) 31%, white);
+    color: var(--color-primary-deep);
   }
 
-  .staff-note {
-    max-width: 75ch;
-    margin: var(--space-4) 0 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
+  .staff-section__titlegroup h2 {
+    margin: 0 0 var(--space-1);
+    font-size: clamp(1.25rem, 1rem + 1.12vw, 2.1rem);
+    line-height: 1.18;
+    text-wrap: pretty;
   }
 
-  .staff-section {
-    scroll-margin-top: calc(var(--header-height-mobile) + var(--space-5));
-  }
-
-  .staff-section--alternate {
-    background: var(--color-surface-soft);
-  }
-
-  .staff-section__heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-5);
-    padding-block-end: var(--space-5);
-    margin-block-end: var(--space-5);
-    border-block-end: 1px solid var(--color-border);
-  }
-
-  .staff-section__titlegroup {
-    min-width: 0;
-  }
-
-  .staff-section__title {
-    margin-block-end: var(--space-3);
-    font-size: clamp(1.45rem, 1.22rem + 1.15vw, 2.1rem);
-  }
-
-  .staff-section__titlegroup > p {
-    max-width: 65ch;
+  .staff-section__titlegroup p {
     margin: 0;
     color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .staff-section__back {
-    min-height: 2.75rem;
+    grid-column: 2;
     display: inline-flex;
-    flex: 0 0 auto;
+    min-height: 2.75rem;
     align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    justify-self: start;
+    gap: var(--space-1);
+    padding-inline: 0.35rem;
     color: var(--color-primary);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     font-weight: 800;
-    text-decoration: none;
-    transition:
-      border-color var(--transition-fast),
-      background-color var(--transition-fast);
-  }
-
-  .staff-section__back:hover {
-    border-color: var(--color-primary-alt);
-    background: var(--color-surface);
-  }
-
-  .staff-section__back svg {
-    width: 1rem;
-    height: 1rem;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.8;
+    text-decoration-thickness: 0.09em;
+    text-underline-offset: 0.18em;
   }
 
   .staff-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+    gap: clamp(0.65rem, 1.6vw, 1rem);
   }
 
-  @media (min-width: 42rem) {
-    .staff-jump {
+  .staff-empty {
+    padding: clamp(1.8rem, 4vw, 3rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
+    color: var(--color-primary-alt);
+    text-align: center;
+  }
+
+  .staff-empty h2 {
+    margin-block: var(--space-2);
+    font-size: var(--font-size-xl);
+  }
+
+  .staff-empty p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .staff-contact {
+    margin-block-start: clamp(1.1rem, 3.2vw, 2.8rem);
+  }
+
+  .staff-contact :global(.callout) {
+    background:
+      radial-gradient(ellipse at 100% 105%, rgb(230 184 63 / 0.19), transparent 64%),
+      linear-gradient(120deg, var(--color-primary-deep), var(--color-primary));
+    box-shadow: var(--shadow-sm);
+  }
+
+  .staff-contact__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .staff-contact__actions a {
+    border-radius: var(--radius-pill);
+  }
+
+  @media (min-width: 36rem) {
+    .staff-index ul {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
 
-    .staff-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-4);
+  @media (min-width: 55rem) {
+    .staff-overview {
+      grid-template-columns: minmax(0, 1.17fr) minmax(17rem, 0.83fr);
+    }
+
+    .staff-index ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .staff-section__heading {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .staff-section__back {
+      grid-column: auto;
     }
   }
 
   @media (min-width: 70rem) {
-    .staff-jump {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .staff-directory {
+      grid-template-columns: minmax(0, 1fr) clamp(13rem, 17vw, 15.5rem);
     }
 
-    .staff-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-4);
-    }
-  }
-
-  @media (max-width: 42rem) {
-    .staff-overview__intro {
-      align-items: start;
-      flex-direction: column;
-      gap: var(--space-3);
-      margin-block-end: var(--space-6);
-    }
-
-    .staff-index__heading {
-      align-items: start;
-      flex-direction: column;
-    }
-
-    .staff-section__heading {
-      align-items: start;
-      flex-direction: column;
-    }
-
-    .staff-section__back {
-      width: 100%;
-    }
-  }
-
-  @media (max-width: 27rem) {
-    .staff-jump {
+    .staff-directory:has(.staff-index[hidden]) {
       grid-template-columns: minmax(0, 1fr);
     }
+
+    .staff-directory__areas {
+      grid-area: 1 / 1;
+    }
+
+    .staff-index {
+      --staff-index-top: calc(var(--header-height-desktop) + var(--space-4));
+      position: sticky;
+      inset-block-start: var(--staff-index-top);
+      grid-area: 1 / 2;
+      max-height: calc(100dvh - var(--staff-index-top) - var(--space-4));
+      overflow: auto;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .staff-index ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .staff-index a {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .staff-index__count {
+      position: static;
+      display: grid;
+      width: auto;
+      min-width: 1.6rem;
+      height: 1.6rem;
+      place-items: center;
+      border-radius: var(--radius-pill);
+      background: var(--color-surface-muted);
+      color: var(--color-primary);
+      clip-path: none;
+      font-size: var(--font-size-xs);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .staff-section__back {
+      display: none;
+    }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .staff-jump a,
-    .staff-section__back {
-      transition: none;
+  @media (prefers-reduced-motion: no-preference) {
+    .staff-index svg {
+      transition: translate var(--transition-fast);
+    }
+
+    .staff-index a:is(:hover, :focus-visible) svg {
+      translate: 0 -2px;
+    }
+
+    .staff-empty:not([hidden]) {
+      animation: staff-results-enter 220ms ease-out both;
+    }
+
+    @keyframes staff-results-enter {
+      from { opacity: 0; translate: 0 0.25rem; }
+      to { opacity: 1; translate: 0 0; }
     }
   }
 </style>

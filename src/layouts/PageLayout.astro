@@ -11,7 +11,9 @@ interface Props {
   canonicalPath: string;
   eyebrow?: string;
   heroImage?: ImageMetadata;
+  heroMobileImage?: ImageMetadata;
   heroAlt?: string;
+  heroVariant?: 'collage' | 'activities' | 'staff' | 'programs' | 'enrollment';
   breadcrumbs: BreadcrumbItem[];
   socialImage?: string;
   socialImageAlt?: string;
@@ -25,7 +27,9 @@ const {
   canonicalPath,
   eyebrow,
   heroImage,
+  heroMobileImage,
   heroAlt,
+  heroVariant,
   breadcrumbs,
   socialImage,
   socialImageAlt,
@@ -71,7 +75,9 @@ const pageSchema = {
     description={description}
     eyebrow={eyebrow}
     heroImage={heroImage}
+    mobileImage={heroMobileImage}
     heroAlt={heroAlt}
+    variant={heroVariant}
     breadcrumbs={breadcrumbs}
   />
   <div class="page-content">

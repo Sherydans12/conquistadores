@@ -9,7 +9,7 @@ interface Props {
 const { member } = Astro.props;
 ---
 
-<article class="staff-card">
+<article class="staff-card" data-staff-member={member.name + ' ' + member.role}>
   {
     member.image ? (
       <div class="staff-card__portrait">
@@ -40,20 +40,21 @@ const { member } = Astro.props;
 
 <style>
   .staff-card {
+    --portrait-size: clamp(4.6rem, 7vw, 5.5rem);
     min-width: 0;
-    min-height: 7.25rem;
+    min-height: 7rem;
     display: grid;
-    grid-template-columns: 5.25rem minmax(0, 1fr);
+    grid-template-columns: var(--portrait-size) minmax(0, 1fr);
     align-items: center;
     gap: var(--space-4);
     padding: var(--space-4);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    background: white;
   }
 
   .staff-card__portrait {
-    width: 5.25rem;
+    width: var(--portrait-size);
     aspect-ratio: 1;
     display: grid;
     overflow: hidden;
@@ -100,9 +101,9 @@ const { member } = Astro.props;
   }
 
   .staff-card h3 {
-    margin: 0 0 var(--space-2);
-    font-size: clamp(1rem, 0.94rem + 0.18vw, 1.12rem);
-    line-height: 1.25;
+    margin: 0 0 var(--space-1);
+    font-size: clamp(1rem, 0.93rem + 0.31vw, 1.18rem);
+    line-height: 1.22;
     overflow-wrap: anywhere;
   }
 
@@ -116,13 +117,9 @@ const { member } = Astro.props;
 
   @media (max-width: 24rem) {
     .staff-card {
-      grid-template-columns: 4.5rem minmax(0, 1fr);
+      --portrait-size: 4.3rem;
       gap: var(--space-3);
       padding: var(--space-3);
-    }
-
-    .staff-card__portrait {
-      width: 4.5rem;
     }
   }
 </style>

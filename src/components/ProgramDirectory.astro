@@ -1,0 +1,282 @@
+---
+import { ArrowDown, ArrowRight } from '@lucide/astro';
+import type { SchoolProgram } from '../data/workshops';
+import ProgramCard from './ProgramCard.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  shortcuts: Array<{
+    title: string;
+    description?: string;
+    target: string;
+    icon: typeof ArrowDown;
+  }>;
+  listTitle: string;
+  programs: SchoolProgram[];
+  contactTitle: string;
+  contactDescription: string;
+}
+
+const { title, description, shortcuts, listTitle, programs, contactTitle, contactDescription } = Astro.props;
+---
+
+<div class="program-directory">
+  <div class="container program-directory__inner">
+    <section class="program-overview" aria-labelledby="program-overview-title">
+      <div class="program-overview__copy">
+        <h2 id="program-overview-title">{title}</h2>
+        <p>{description}</p>
+      </div>
+      <nav aria-label="Accesos a los programas">
+        <ul class="program-overview__links">
+          {
+            shortcuts.map(({ title, description, target, icon: Icon }) => (
+              <li>
+                <a href={`#${target}`}>
+                  <span class="program-overview__icon"><Icon size={21} aria-hidden="true" /></span>
+                  <span class="program-overview__label">
+                    <strong>{title}</strong>
+                    {description && <span>{description}</span>}
+                  </span>
+                  <ArrowDown class="program-overview__arrow" size={17} aria-hidden="true" />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </section>
+
+    <section class="program-list" aria-labelledby="program-list-title">
+      <h2 id="program-list-title">{listTitle}</h2>
+      <div class="program-list__grid">
+        {programs.map((program) => <ProgramCard program={program} />)}
+      </div>
+    </section>
+
+    <section class="program-contact" aria-labelledby="program-contact-title">
+      <div>
+        <h2 id="program-contact-title">{contactTitle}</h2>
+        <p>{contactDescription}</p>
+      </div>
+      <div class="program-contact__actions">
+        <a class="button button--primary" href="/#contacto">
+          Contactar <ArrowRight size={18} aria-hidden="true" />
+        </a>
+        <a class="button program-contact__admissions" href="/matriculas-2027/">
+          Ver Matrículas 2027
+        </a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+  :global(.page-content):has(> .program-directory) {
+    overflow-clip-margin: 2rem;
+  }
+
+  .program-directory {
+    background:
+      radial-gradient(ellipse at 100% 12%, rgb(230 184 63 / 0.14), transparent 30rem),
+      radial-gradient(ellipse at 0% 64%, rgb(50 75 143 / 0.09), transparent 34rem),
+      linear-gradient(180deg, #f3f6fc, var(--color-surface) 46%, #f4f6fa);
+  }
+
+  .program-directory__inner {
+    display: flow-root;
+    padding-block-end: clamp(2.75rem, 6vw, 5.5rem);
+  }
+
+  .program-overview {
+    position: relative;
+    display: grid;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 3rem);
+    margin-block-start: -1.75rem;
+    padding: clamp(1.15rem, 4vw, 3rem);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: 0 1rem 2.5rem rgb(20 35 79 / 0.12);
+  }
+
+  .program-overview h2,
+  .program-list h2 {
+    margin-block-end: var(--space-3);
+    font-size: clamp(1.65rem, 1.23rem + 1.85vw, 2.65rem);
+    text-wrap: balance;
+  }
+
+  .program-overview__copy p {
+    max-width: 42ch;
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .program-overview__links {
+    display: grid;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .program-overview__links li + li {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .program-overview__links a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.45rem;
+    border-radius: var(--radius-sm);
+    color: var(--color-primary-deep);
+    text-decoration: none;
+    transition: background-color 180ms ease;
+  }
+
+  .program-overview__links a:is(:hover, :focus-visible) {
+    background: var(--color-surface-soft);
+  }
+
+  .program-overview__icon {
+    display: grid;
+    width: 2.55rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 0.7rem;
+    background: color-mix(in srgb, var(--color-accent) 24%, var(--color-surface));
+  }
+
+  .program-overview__label {
+    display: grid;
+    gap: 0.1rem;
+    line-height: 1.35;
+  }
+
+  .program-overview__label > span {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .program-overview__arrow {
+    color: var(--color-primary-alt);
+  }
+
+  .program-list {
+    margin-block-start: clamp(2.75rem, 6vw, 5rem);
+  }
+
+  .program-list h2::after {
+    display: block;
+    width: 2.75rem;
+    height: 0.22rem;
+    margin-block-start: 0.65rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .program-list__grid {
+    display: grid;
+    gap: clamp(1rem, 2vw, 1.5rem);
+    margin-block-start: clamp(1.25rem, 3vw, 2rem);
+  }
+
+  .program-contact {
+    display: grid;
+    align-items: center;
+    gap: 1.4rem;
+    margin-block-start: clamp(2.5rem, 6vw, 4.75rem);
+    padding: clamp(1.4rem, 4vw, 3rem);
+    border-radius: var(--radius-md);
+    background:
+      radial-gradient(ellipse 75% 155% at 100% 100%, rgb(62 101 176 / 0.54), transparent 80%),
+      linear-gradient(115deg, var(--color-primary-deep), var(--color-primary));
+    box-shadow: 0 0.85rem 1.8rem rgb(20 35 79 / 0.16);
+    color: var(--color-surface);
+  }
+
+  .program-contact h2 {
+    margin-block-end: 0.55rem;
+    color: inherit;
+    font-size: clamp(1.4rem, 1.15rem + 1.3vw, 2.2rem);
+    line-height: 1.16;
+  }
+
+  .program-contact p {
+    max-width: 61ch;
+    margin: 0;
+    color: rgb(255 254 250 / 0.87);
+  }
+
+  .program-contact__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .program-contact__actions a {
+    border-radius: var(--radius-pill);
+  }
+
+  .program-contact__admissions {
+    border-color: rgb(255 254 250 / 0.44);
+    color: var(--color-surface);
+  }
+
+  .program-contact__admissions:is(:hover, :focus-visible) {
+    background: var(--color-surface);
+    color: var(--color-primary-deep);
+  }
+
+  @media (min-width: 45rem) {
+    .program-overview {
+      grid-template-columns: 1fr 1.15fr;
+    }
+
+    .program-list__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (45rem <= width < 64rem) {
+    .program-list__grid > :global(.program-card--illustrated:last-child:nth-child(odd)) {
+      grid-column: span 2;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .program-list__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .program-list__grid > :global(.program-card--illustrated:last-child:nth-child(3n + 2)) {
+      grid-column: span 2;
+    }
+
+    .program-contact {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .program-overview {
+      animation: program-overview-enter 620ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .program-overview__arrow {
+      transition: transform 200ms ease;
+    }
+
+    .program-overview__links a:is(:hover, :focus-visible) .program-overview__arrow {
+      transform: translateY(0.2rem);
+    }
+
+    @keyframes program-overview-enter {
+      from { transform: translateY(0.65rem); }
+    }
+  }
+</style>
