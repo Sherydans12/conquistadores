@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
-import activityHeroImage from '../../assets/images/activities/2024/visita-biblioteca-gabriela-mistral/featured.webp';
+import { ArrowRight, CalendarDays, ChevronDown, SearchX } from '@lucide/astro';
+import activityHeroImage from '../../assets/images/activities/patio-colegio-banner.webp';
 import ActivityArchiveCard from '../../components/activities/ActivityArchiveCard.astro';
 import ActivityArchiveSearch from '../../components/activities/ActivityArchiveSearch.astro';
 import { sortActivities } from '../../data/activities';
@@ -50,25 +51,23 @@ const collectionSchema = {
   title="Actividades"
   description="Explora el archivo histórico de actividades, encuentros, celebraciones y aprendizajes del Colegio Conquistadores."
   canonicalPath="/actividades/"
-  eyebrow="Vida escolar"
+  heroVariant="activities"
   heroImage={activityHeroImage}
-  heroAlt="Estudiantes del Colegio Conquistadores durante una salida educativa"
+  heroAlt="Grupo de estudiantes del Colegio Conquistadores en el patio"
   breadcrumbs={[
     { label: 'Inicio', href: '/' },
     { label: 'Actividades' },
   ]}
 >
-  <section class="page-section page-section--soft archive" aria-labelledby="archive-title">
+  <section class="archive" aria-labelledby="archive-title">
     <div class="container">
-      <div class="page-section__intro">
+      <div class="archive__explore">
         <h2 id="archive-title">Experiencias de nuestra comunidad</h2>
         <p>
-          Este archivo reúne actividades del colegio desde 2023. Busca por
-          palabras o filtra los resultados por año.
+          Explora las actividades del colegio desde {years.at(-1)}. Busca por palabra clave o elige un año.
         </p>
+        <ActivityArchiveSearch years={years} total={activities.length} />
       </div>
-
-      <ActivityArchiveSearch years={years} total={activities.length} />
 
       <p
         class="instagram-archive__status"
@@ -91,8 +90,10 @@ const collectionSchema = {
               open={index === 0}
             >
               <summary>
+                <span class="archive-group__icon"><CalendarDays size={21} aria-hidden="true" /></span>
                 <span>Actividades {group.year}</span>
-                <strong data-group-count>{group.activities.length}</strong>
+                <strong><span data-group-count>{group.activities.length}</span><span class="sr-only"> actividades</span></strong>
+                <ChevronDown class="archive-group__chevron" size={18} aria-hidden="true" />
               </summary>
               <div class="archive-group__grid">
                 {group.activities.map((activity) => (
@@ -105,24 +106,23 @@ const collectionSchema = {
       </div>
 
       <template data-instagram-activity-template>
-        <article class="instagram-archive-card" data-activity-card data-instagram-post-id="">
-          <a class="instagram-archive-card__image" data-card-image-link>
-            <img data-card-image loading="lazy" decoding="async" width="960" height="720" />
-            <span class="instagram-archive-card__image-fallback" data-card-image-fallback hidden>
+        <article class="archive-card" data-activity-card data-instagram-post-id="">
+          <a class="archive-card__image" data-card-image-link>
+            <span class="archive-card__image-fallback" data-card-image-fallback hidden>
               Vista previa no disponible
             </span>
           </a>
-          <div class="instagram-archive-card__body">
-            <p class="instagram-archive-card__meta">
+          <div class="archive-card__body">
+            <p class="archive-card__meta">
               <span data-card-year></span>
               <time data-card-date></time>
-              <span class="instagram-archive-card__source">Instagram</span>
+              <span class="archive-card__source" data-card-source>Instagram</span>
             </p>
             <h3><a data-card-title-link></a></h3>
             <p data-card-description></p>
-            <a class="instagram-archive-card__link" data-card-story-link>
-              Leer publicación
-              <span aria-hidden="true">→</span>
+            <a class="archive-card__link" data-card-story-link>
+              <span data-card-action>Leer publicación</span>
+              <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
         </article>
@@ -130,16 +130,20 @@ const collectionSchema = {
       <template data-instagram-activity-group-template>
         <details class="archive-group" data-activity-group>
           <summary>
+            <span class="archive-group__icon"><CalendarDays size={21} aria-hidden="true" /></span>
             <span data-dynamic-group-label></span>
-            <strong data-group-count>0</strong>
+            <strong><span data-group-count>0</span><span class="sr-only"> actividades</span></strong>
+            <ChevronDown class="archive-group__chevron" size={18} aria-hidden="true" />
           </summary>
           <div class="archive-group__grid"></div>
         </details>
       </template>
 
       <div class="archive-empty" id="activity-empty" role="status" hidden>
+        <SearchX size={34} stroke-width={1.7} aria-hidden="true" />
         <h2>No encontramos coincidencias</h2>
-        <p>Prueba con otra palabra o limpia los filtros para volver al archivo completo.</p>
+        <p>Prueba con otra palabra o vuelve al archivo completo.</p>
+        <button class="button button--primary" type="reset" form="activity-search">Limpiar filtros</button>
       </div>
     </div>
   </section>
@@ -165,6 +169,7 @@ const collectionSchema = {
   const allowedYears = new Set(
     groups.map((group) => group.dataset.year).filter(Boolean),
   );
+  const instagramDate = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long' });
 
   const normalize = (value: string) =>
     value
@@ -223,6 +228,13 @@ const collectionSchema = {
     }
     if (emptyState) emptyState.hidden = visibleTotal !== 0;
     if (updateUrl) syncUrl(query, selectedYear);
+  }
+
+  function restoreYear() {
+    const year = new URLSearchParams(window.location.search).get('year');
+    if (!year || !allowedYears.has(year)) return;
+    const input = form?.querySelector<HTMLInputElement>(`input[name="year"][value="${CSS.escape(year)}"]`);
+    if (input) input.checked = true;
   }
 
   function sortCards(grid: HTMLElement) {
@@ -298,34 +310,39 @@ const collectionSchema = {
     const imageLink = card.querySelector<HTMLAnchorElement>('[data-card-image-link]');
     const titleLink = card.querySelector<HTMLAnchorElement>('[data-card-title-link]');
     const storyLink = card.querySelector<HTMLAnchorElement>('[data-card-story-link]');
-    const image = card.querySelector<HTMLImageElement>('[data-card-image]');
+    const image = document.createElement('img');
     const imageFallback = card.querySelector<HTMLElement>('[data-card-image-fallback]');
     const yearLabel = card.querySelector<HTMLElement>('[data-card-year]');
     const dateLabel = card.querySelector<HTMLTimeElement>('[data-card-date]');
     const description = card.querySelector<HTMLElement>('[data-card-description]');
-    const sourceLabel = card.querySelector<HTMLElement>('.instagram-archive-card__source');
-    if (!imageLink || !titleLink || !storyLink || !image || !imageFallback || !yearLabel || !dateLabel || !description || !sourceLabel) return;
+    const sourceLabel = card.querySelector<HTMLElement>('[data-card-source]');
+    const actionLabel = card.querySelector<HTMLElement>('[data-card-action]');
+    if (!imageLink || !titleLink || !storyLink || !imageFallback || !yearLabel || !dateLabel || !description || !sourceLabel || !actionLabel) return;
 
     card.dataset.year = String(year);
     card.dataset.instagramPostId = post.id;
     card.dataset.search = `${title} ${caption} Instagram Carrusel Fotografía`;
     imageLink.href = storyUrl;
     imageLink.setAttribute('aria-label', `Leer publicación de Instagram: ${title}`);
-    image.src = post.mediaUrl;
-    image.alt = title;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    image.width = 960;
+    image.height = 720;
     image.addEventListener('error', () => {
       image.hidden = true;
       imageFallback.hidden = false;
     }, { once: true });
+    image.src = post.mediaUrl;
+    imageLink.prepend(image);
     titleLink.href = storyUrl;
     titleLink.textContent = title;
     storyLink.href = storyUrl;
-    storyLink.replaceChildren(document.createTextNode(post.mediaType === 'CAROUSEL_ALBUM' ? 'Ver carrusel ' : 'Leer publicación '), document.createElement('span'));
-    storyLink.lastElementChild!.textContent = '→';
+    actionLabel.textContent = post.mediaType === 'CAROUSEL_ALBUM' ? 'Ver carrusel' : 'Leer publicación';
     yearLabel.textContent = String(year);
     sourceLabel.textContent = post.mediaType === 'CAROUSEL_ALBUM' ? 'Instagram · Carrusel' : 'Instagram';
     dateLabel.dateTime = date.toISOString();
-    dateLabel.textContent = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long' }).format(date);
+    dateLabel.textContent = instagramDate.format(date);
     description.textContent = excerpt.length > 180 ? `${excerpt.slice(0, 177).trimEnd()}…` : excerpt;
     grid.append(card);
     sortCards(grid);
@@ -361,11 +378,7 @@ const collectionSchema = {
         archiveStatus.textContent = 'Aún no hay publicaciones de Instagram archivadas.';
         archiveStatus.hidden = false;
       }
-      const initialYear = new URLSearchParams(window.location.search).get('year');
-      if (initialYear && allowedYears.has(initialYear)) {
-        const yearInput = form?.querySelector<HTMLInputElement>(`input[name="year"][value="${CSS.escape(initialYear)}"]`);
-        if (yearInput) yearInput.checked = true;
-      }
+      restoreYear();
       applyFilters(false);
     } catch {
       try {
@@ -391,8 +404,9 @@ const collectionSchema = {
           ) continue;
           renderInstagramPost(candidate as { id: string; mediaType: string; mediaUrl: string; permalink: string; caption?: string; timestamp?: string });
         }
-        archiveStatus.textContent = 'Mostramos las publicaciones recientes mientras se conecta el archivo histórico de Instagram.';
+        archiveStatus.textContent = 'Se muestran las publicaciones recientes de Instagram mientras el archivo histórico está fuera de línea.';
         archiveStatus.hidden = false;
+        restoreYear();
         applyFilters(false);
       } catch {
         archiveStatus.textContent = 'No se pudieron cargar las publicaciones de Instagram. Intenta nuevamente más tarde.';
@@ -415,84 +429,173 @@ const collectionSchema = {
   });
 
   const initialParams = new URLSearchParams(window.location.search);
-  const initialYear = initialParams.get('year');
   const initialQuery = initialParams.get('q');
-  if (initialYear && allowedYears.has(initialYear)) {
-    const yearInput = form?.querySelector<HTMLInputElement>(
-      `input[name="year"][value="${CSS.escape(initialYear)}"]`,
-    );
-    if (yearInput) yearInput.checked = true;
-  }
+  restoreYear();
   if (initialQuery && queryInput) queryInput.value = initialQuery;
-  applyFilters();
+  applyFilters(false);
   void loadInstagramArchive();
 </script>
 
 <style>
-  .archive-group__grid {
-    display: grid;
-    gap: var(--space-4);
+  :global(.page-content):has(> .archive) {
+    overflow-clip-margin: 2rem;
+  }
+
+  .archive {
+    padding-block-end: clamp(3rem, 6vw, 5.5rem);
+    background:
+      radial-gradient(ellipse 37rem 27rem at 97% 0%, rgb(230 184 63 / 0.16), transparent 86%),
+      radial-gradient(ellipse 46rem 32rem at 0 42%, rgb(29 47 112 / 0.08), transparent 90%),
+      linear-gradient(180deg, var(--color-surface-soft), var(--color-surface));
+  }
+
+  .archive :global([hidden]) {
+    display: none !important;
+  }
+
+  .archive__explore {
+    position: relative;
+    z-index: 1;
+    padding: clamp(1.1rem, 3.3vw, 2.5rem);
+    border-radius: var(--radius-lg);
+    background: white;
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1.5rem);
+  }
+
+  .archive__explore h2 {
+    max-width: 32ch;
+    margin-block-end: var(--space-2);
+    font-size: clamp(1.55rem, 1.25rem + 1.55vw, 2.65rem);
+    text-wrap: balance;
+  }
+
+  .archive__explore h2::after {
+    display: block;
+    width: 3rem;
+    height: 0.23rem;
+    margin-block-start: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .archive__explore > p {
+    margin-block-end: var(--space-4);
+    color: var(--color-text-muted);
   }
 
   .archive__groups {
     display: grid;
-    gap: var(--space-4);
-    margin-block-start: var(--space-6);
+    gap: clamp(0.65rem, 1.35vw, 1rem);
   }
 
   .archive-group {
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    min-width: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
+  }
+
+  .archive-group[open] {
+    border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-border));
   }
 
   .archive-group summary {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     min-height: 4rem;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-4) var(--space-5);
-    cursor: pointer;
+    gap: clamp(0.45rem, 1.4vw, 1rem);
+    padding: var(--space-3) clamp(0.7rem, 2.15vw, 1.6rem);
+    border-radius: inherit;
     color: var(--color-primary-deep);
-    font-size: var(--font-size-lg);
-    font-weight: 900;
+    cursor: pointer;
+    font-size: clamp(0.94rem, 0.85rem + 0.65vw, 1.35rem);
+    font-weight: 850;
+    line-height: 1.24;
+    list-style: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .archive-group summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .archive-group summary:hover,
+  .archive-group[open] summary {
+    background: var(--color-surface-soft);
+  }
+
+  .archive-group[open] summary {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .archive-group summary:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .archive-group__icon {
+    display: grid;
+    width: clamp(2.15rem, 3.5vw, 2.75rem);
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-accent) 28%, white);
   }
 
   .archive-group summary strong {
-    min-width: 2.2rem;
-    padding: 0.25rem 0.6rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-accent);
+    min-width: 2rem;
+    padding: 0.28rem 0.45rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    color: var(--color-primary);
     font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
     text-align: center;
   }
 
+  .archive-group__chevron {
+    color: var(--color-primary-alt);
+  }
+
+  .archive-group[open] .archive-group__chevron {
+    rotate: 180deg;
+  }
+
   .archive-group__grid {
-    padding: 0 var(--space-4) var(--space-4);
+    display: grid;
+    gap: clamp(0.65rem, 1.5vw, 1.2rem);
+    padding: clamp(0.65rem, 1.6vw, 1.4rem);
   }
 
   .instagram-archive__status {
-    margin-block-start: var(--space-5);
-    color: var(--color-text-muted);
+    margin: 0 0 var(--space-4);
+    padding: 0.7rem var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    color: var(--color-primary-deep);
     font-size: var(--font-size-sm);
   }
 
-  .instagram-archive-card {
+  .archive-group__grid :global(.archive-card) {
+    display: grid;
+    grid-template-rows: auto 1fr;
     min-width: 0;
     overflow: hidden;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    transition: border-color var(--transition-fast), transform var(--transition-fast);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
+    transition: border-color var(--transition-fast), translate var(--transition-fast);
   }
 
-  .instagram-archive-card:hover {
+  .archive-group__grid :global(.archive-card:hover) {
     border-color: var(--color-primary-alt);
-    transform: translateY(-2px);
+    transform: none;
   }
 
-  .instagram-archive-card__image {
+  .archive-group__grid :global(.archive-card__image) {
     position: relative;
     display: block;
     overflow: hidden;
@@ -500,114 +603,155 @@ const collectionSchema = {
     background: var(--color-primary-deep);
   }
 
-  .instagram-archive-card__image img,
-  .instagram-archive-card__image-fallback {
+  .archive-group__grid :global(.archive-card__image img),
+  .archive-group__grid :global(.archive-card__image-fallback) {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
   }
 
-  .instagram-archive-card__image img {
+  .archive-group__grid :global(.archive-card__image img) {
     display: block;
     object-fit: cover;
   }
 
-  .instagram-archive-card__image-fallback {
+  .archive-group__grid :global(.archive-card__image-fallback) {
     display: grid;
     place-items: center;
+    padding: var(--space-2);
     color: var(--color-surface);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
+    text-align: center;
   }
 
-  .instagram-archive-card__body {
-    padding: var(--space-5);
+  .archive-group__grid :global(.archive-card__body) {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(0.75rem, 1.8vw, 1.25rem);
   }
 
-  .instagram-archive-card__meta {
+  .archive-group__grid :global(.archive-card__meta) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-block-end: var(--space-3);
+    gap: 0.25rem 0.5rem;
+    margin-block-end: var(--space-2);
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
     font-weight: 700;
   }
 
-  .instagram-archive-card__meta > span:first-child {
-    color: var(--color-primary-deep);
-    font-weight: 900;
+  .archive-group__grid :global(.archive-card__meta > span:first-child) {
+    padding: 0;
+    border: 0;
+    color: var(--color-primary);
+    font-weight: 850;
   }
 
-  .instagram-archive-card__source {
-    padding: 0.2rem 0.45rem;
-    border-radius: var(--radius-sm);
+  .archive-group__grid :global(.archive-card__source) {
+    padding: 0.14rem 0.42rem;
+    border-radius: var(--radius-pill);
     background: var(--color-surface-soft);
     color: var(--color-primary);
-    font-weight: 900;
   }
 
-  .instagram-archive-card h3 {
-    margin-block-end: var(--space-3);
-    font-size: var(--font-size-lg);
-  }
-
-  .instagram-archive-card h3 a {
+  .archive-group__grid :global(.archive-card h3) {
+    margin: 0 0 var(--space-2);
     color: var(--color-primary-deep);
+    font-size: clamp(1rem, 0.93rem + 0.52vw, 1.33rem);
+    line-height: 1.26;
+    overflow-wrap: anywhere;
+  }
+
+  .archive-group__grid :global(.archive-card h3 a) {
+    color: inherit;
     text-decoration: none;
   }
 
-  .instagram-archive-card h3 a:hover {
+  .archive-group__grid :global(.archive-card h3 a:hover) {
     text-decoration: underline;
-    text-underline-offset: 0.15em;
+    text-underline-offset: 0.18em;
   }
 
-  .instagram-archive-card__body > p:not(.instagram-archive-card__meta) {
+  .archive-group__grid :global(.archive-card__body > p:not(.archive-card__meta)) {
     display: -webkit-box;
     overflow: hidden;
-    margin-block-end: var(--space-4);
+    margin-block-end: var(--space-2);
     color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
   }
 
-  .instagram-archive-card__link {
+  .archive-group__grid :global(.archive-card__link) {
     display: inline-flex;
     min-height: 2.75rem;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-2);
+    margin-block-start: auto;
     color: var(--color-primary);
-    font-weight: 900;
+    font-size: var(--font-size-sm);
+    font-weight: 800;
+    text-decoration-color: var(--color-accent-strong);
+    text-underline-offset: 0.2em;
   }
 
-  .instagram-archive-card__link span {
-    font-size: 1.25em;
-    transition: transform var(--transition-fast);
+  .archive-group__grid :global(.archive-card__link-mark) {
+    width: 0.52rem;
+    height: 0.52rem;
+    border-block-start: 2px solid currentColor;
+    border-inline-end: 2px solid currentColor;
+    transform: rotate(45deg);
   }
 
-  .instagram-archive-card__link:hover span {
-    transform: translateX(0.2rem);
+  .archive-group__grid :global(.archive-card__link-mark::after) {
+    content: none;
   }
 
   .archive-empty {
-    margin-block-start: var(--space-6);
-    padding: var(--space-7);
-    border: 2px dashed var(--color-border);
-    border-radius: var(--radius-md);
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
     text-align: center;
   }
 
+  .archive-empty > svg {
+    color: var(--color-primary-alt);
+  }
+
   .archive-empty h2 {
-    margin-block-end: var(--space-3);
+    margin-block: var(--space-2);
     font-size: var(--font-size-xl);
   }
 
   .archive-empty p {
-    margin: 0;
     color: var(--color-text-muted);
   }
 
-  [hidden] {
-    display: none !important;
+  .archive-empty .button {
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+  }
+
+  @media (width < 42rem) {
+    .archive-group__grid :global(.archive-card) {
+      grid-template-columns: clamp(5.25rem, 27%, 9rem) minmax(0, 1fr);
+      grid-template-rows: auto;
+    }
+
+    .archive-group__grid :global(.archive-card__image) {
+      aspect-ratio: auto;
+    }
+
+    .archive-group__grid :global(.archive-card__body > p:not(.archive-card__meta)) {
+      display: none;
+    }
   }
 
   @media (min-width: 42rem) {
@@ -619,6 +763,25 @@ const collectionSchema = {
   @media (min-width: 64rem) {
     .archive-group__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .archive-group__chevron {
+      transition: rotate var(--transition-base);
+    }
+
+    .archive-group[open] .archive-group__grid {
+      animation: archive-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .archive-group__grid :global(.archive-card:hover) {
+      translate: 0 -2px;
+    }
+
+    @keyframes archive-enter {
+      from { opacity: 0; translate: 0 0.4rem; }
+      to { opacity: 1; translate: 0 0; }
     }
   }
 </style>

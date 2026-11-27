@@ -1,4 +1,6 @@
 ---
+import { RotateCcw, Search } from '@lucide/astro';
+
 interface Props {
   years: number[];
   total: number;
@@ -16,13 +18,16 @@ const { years, total } = Astro.props;
 >
   <div class="archive-search__field">
     <label for="activity-query">Buscar en actividades</label>
-    <input
-      id="activity-query"
-      name="q"
-      type="search"
-      placeholder="Título o palabra clave"
-      autocomplete="off"
-    />
+    <div class="archive-search__input">
+      <Search size={21} stroke-width={1.8} aria-hidden="true" />
+      <input
+        id="activity-query"
+        name="q"
+        type="search"
+        placeholder="Título o palabra clave"
+        autocomplete="off"
+      />
+    </div>
   </div>
   <fieldset>
     <legend>Filtrar por año</legend>
@@ -45,40 +50,63 @@ const { years, total } = Astro.props;
     <p id="activity-results-count" aria-live="polite">
       {total} actividades
     </p>
-    <button id="activity-clear" type="reset">Limpiar filtros</button>
+    <button id="activity-clear" type="reset">
+      <RotateCcw size={16} aria-hidden="true" />
+      Limpiar filtros
+    </button>
   </div>
 </form>
 
 <style>
   .archive-search {
     display: grid;
-    gap: var(--space-5);
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    border-block-start: 0.25rem solid var(--color-accent);
-    border-radius: var(--radius-md);
-    background: var(--color-primary-deep);
-    color: var(--color-surface);
+    gap: var(--space-4) var(--space-5);
+    color: var(--color-primary-deep);
   }
 
   .archive-search label,
   .archive-search legend {
+    font-size: var(--font-size-sm);
     font-weight: 800;
   }
 
-  .archive-search__field label {
+  .archive-search__field label,
+  legend {
     display: block;
     margin-block-end: var(--space-2);
   }
 
+  .archive-search__input {
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
+    color: var(--color-primary-alt);
+  }
+
+  .archive-search__input:focus-within {
+    border-color: var(--color-primary-alt);
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .archive-search__input svg {
+    flex: none;
+  }
+
   .archive-search input[type="search"] {
     width: 100%;
-    min-height: 3rem;
-    padding: 0.7rem 0.9rem;
-    border: 2px solid transparent;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
+    min-width: 0;
+    min-height: 2.875rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
     color: var(--color-text);
+    outline: none;
   }
 
   fieldset {
@@ -88,10 +116,6 @@ const { years, total } = Astro.props;
     margin: 0;
   }
 
-  legend {
-    margin-block-end: var(--space-2);
-  }
-
   .archive-search__years {
     display: flex;
     flex-wrap: wrap;
@@ -99,15 +123,29 @@ const { years, total } = Astro.props;
   }
 
   .archive-search__years label {
+    position: relative;
     display: inline-flex;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.55rem 0.75rem;
-    border: 1px solid rgb(255 255 255 / 0.35);
-    border-radius: var(--radius-sm);
+    justify-content: center;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
     cursor: pointer;
-    font-size: var(--font-size-sm);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .archive-search__years input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .archive-search__years label:hover {
+    border-color: var(--color-primary-alt);
+    background: var(--color-surface-soft);
   }
 
   .archive-search__years label:has(input:checked) {
@@ -116,33 +154,60 @@ const { years, total } = Astro.props;
     color: var(--color-primary-deep);
   }
 
+  .archive-search__years label:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary-alt);
+    outline-offset: 2px;
+  }
+
   .archive-search__status {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--color-border);
   }
 
   .archive-search__status p {
     margin: 0;
-    font-weight: 900;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 800;
   }
 
   .archive-search button {
+    display: inline-flex;
     min-height: 2.75rem;
-    padding: 0.55rem 0.9rem;
-    border: 2px solid var(--color-accent);
-    border-radius: var(--radius-sm);
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.45rem 0.65rem;
+    border: 0;
+    border-radius: var(--radius-md);
     background: transparent;
-    color: var(--color-surface);
+    color: var(--color-primary);
     cursor: pointer;
+    font-size: var(--font-size-sm);
     font-weight: 800;
+  }
+
+  .archive-search button:hover {
+    background: var(--color-surface-soft);
+  }
+
+  @media (width < 42rem) {
+    .archive-search__years {
+      gap: 0.375rem;
+    }
+
+    .archive-search__years label {
+      padding-inline: 0.65rem;
+    }
   }
 
   @media (min-width: 52rem) {
     .archive-search {
-      grid-template-columns: minmax(16rem, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;
     }
 

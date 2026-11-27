@@ -45,12 +45,26 @@ class FakeElement {
 function mountFeed(fetchImpl) {
   const status = new FakeElement('p');
   status.textContent = 'Cargando publicaciones de Instagram…';
+  const skeleton = new FakeElement('div');
+  const layout = new FakeElement('div');
+  const feature = new FakeElement('div');
   const grid = new FakeElement('div');
+  const more = new FakeElement('details');
+  const moreLabel = new FakeElement('span');
+  const moreGrid = new FakeElement('div');
+  layout.hidden = true;
+  more.hidden = true;
   const section = new FakeElement();
   section.dataset.feedUrl = 'https://worker.example/api/instagram-feed';
   section.querySelector = (selector) => ({
     '[data-feed-status]': status,
+    '[data-feed-skeleton]': skeleton,
+    '[data-feed-layout]': layout,
+    '[data-feed-feature]': feature,
     '[data-feed-grid]': grid,
+    '[data-feed-more]': more,
+    '[data-feed-more-label]': moreLabel,
+    '[data-feed-more-grid]': moreGrid,
   })[selector] || null;
 
   const document = {
@@ -59,7 +73,7 @@ function mountFeed(fetchImpl) {
   };
 
   new Function('document', 'fetch', 'Intl', executableScript)(document, fetchImpl, Intl);
-  return { status, grid };
+  return { status, layout, feature, grid, more, moreLabel, moreGrid };
 }
 
 async function flushPromises() {
@@ -87,16 +101,17 @@ const videoPost = {
 test('keeps the loading message until the feed response is ready', async () => {
   let resolveFetch;
   const pendingFetch = new Promise((resolve) => { resolveFetch = resolve; });
-  const { status, grid } = mountFeed(() => pendingFetch);
+  const { status, layout, feature } = mountFeed(() => pendingFetch);
 
   assert.equal(status.textContent, 'Cargando publicaciones de Instagram…');
-  assert.equal(grid.children.length, 0);
+  assert.equal(layout.hidden, true);
 
   resolveFetch({ ok: true, json: async () => ({ posts: [post] }) });
   await flushPromises();
 
   assert.equal(status.hidden, true);
-  assert.equal(grid.children.length, 1);
+  assert.equal(layout.hidden, false);
+  assert.equal(feature.children.length, 1);
 });
 
 test('shows the Instagram fallback when the feed request fails', async () => {
@@ -118,22 +133,23 @@ test('shows the empty-state message when no posts are available', async () => {
 });
 
 test('does not render videos even if the feed endpoint includes them', async () => {
-  const { status, grid } = mountFeed(() => Promise.resolve({
+  const { status, feature, grid, more } = mountFeed(() => Promise.resolve({
     ok: true,
     json: async () => ({ posts: [videoPost, post] }),
   }));
   await flushPromises();
 
   assert.equal(status.hidden, true);
-  assert.equal(grid.children.length, 1);
-  assert.equal(grid.children[0].href, '/instagram/publicacion/?id=post-1');
+  assert.equal(feature.children[0].href, '/instagram/publicacion/?id=post-1');
+  assert.equal(grid.hidden, true);
+  assert.equal(more.hidden, true);
 });
 
 test('links each post to its internal article and shows a fallback when its preview fails', async () => {
-  const { status, grid } = mountFeed(() => Promise.resolve({ ok: true, json: async () => ({ posts: [post] }) }));
+  const { status, feature } = mountFeed(() => Promise.resolve({ ok: true, json: async () => ({ posts: [post] }) }));
   await flushPromises();
 
-  const [card] = grid.children;
+  const [card] = feature.children;
   const [mediaFrame, content] = card.children;
   const [image, imageFallback] = mediaFrame.children;
   assert.equal(status.hidden, true);
@@ -148,4 +164,26 @@ test('links each post to its internal article and shows a fallback when its prev
   assert.equal(image.hidden, true);
   assert.equal(imageFallback.hidden, false);
   assert.equal(imageFallback.textContent, 'Vista previa no disponible');
+});
+
+test('groups the latest post, three companions, and up to three additional posts', async () => {
+  const posts = Array.from({ length: 7 }, (_, index) => ({ ...post, id: `post-${index + 1}` }));
+
+  for (const additionalCount of [0, 1, 3]) {
+    const { feature, grid, more, moreLabel, moreGrid } = mountFeed((url) => {
+      assert.equal(new URL(url).searchParams.get('limit'), '7');
+      return Promise.resolve({ ok: true, json: async () => ({ posts: posts.slice(0, 4 + additionalCount) }) });
+    });
+    await flushPromises();
+
+    assert.equal(feature.children[0].href, '/instagram/publicacion/?id=post-1');
+    assert.deepEqual(grid.children.map((card) => card.href), [2, 3, 4].map((id) => `/instagram/publicacion/?id=post-${id}`));
+    assert.deepEqual(
+      moreGrid.children.map((card) => card.href),
+      [5, 6, 7].slice(0, additionalCount).map((id) => `/instagram/publicacion/?id=post-${id}`),
+    );
+    assert.equal(more.hidden, additionalCount === 0);
+    if (additionalCount === 1) assert.equal(moreLabel.textContent, 'Ver 1 publicación más');
+    if (additionalCount === 3) assert.equal(moreLabel.textContent, 'Ver 3 publicaciones más');
+  }
 });

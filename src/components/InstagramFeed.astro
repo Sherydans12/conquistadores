@@ -1,4 +1,6 @@
 ---
+import { ArrowRight, Plus } from '@lucide/astro';
+
 const feedUrl =
   import.meta.env.PUBLIC_INSTAGRAM_FEED_URL ||
   'https://conquistadores-instagram-feed.nicolas-18-111.workers.dev/api/instagram-feed';
@@ -6,7 +8,7 @@ const feedUrl =
 
 <section
   id="instagram-feed"
-  class="instagram-feed section section--soft"
+  class="instagram-feed section"
   aria-labelledby="instagram-feed-title"
   data-instagram-feed
   data-feed-url={feedUrl}
@@ -17,11 +19,9 @@ const feedUrl =
         <h2 id="instagram-feed-title">Actividades destacadas</h2>
         <p>Actividades, aprendizajes y encuentros contados desde el día a día del colegio.</p>
       </div>
-      <a class="button button--secondary" href="/actividades/">
+      <a class="button instagram-feed__archive" href="/actividades/">
         Ver todas las actividades
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
-          <path d="M4 10h11M10 5l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <ArrowRight size={18} aria-hidden="true" />
       </a>
     </div>
 
@@ -29,15 +29,26 @@ const feedUrl =
       Cargando publicaciones de Instagram…
     </p>
 
-    <div class="instagram-feed__skeleton" data-feed-skeleton aria-hidden="true">
+    <div class="instagram-feed__layout instagram-feed__skeleton" data-feed-skeleton aria-hidden="true">
       <div class="instagram-feed__skeleton-lead"></div>
-      <div class="instagram-feed__skeleton-grid">
-        <span></span><span></span><span></span><span></span><span></span><span></span>
+      <div class="instagram-feed__list">
+        <span></span><span></span><span></span>
       </div>
     </div>
 
-    <div class="instagram-feed__lead" data-feed-feature hidden></div>
-    <div class="instagram-feed__grid" data-feed-grid aria-label="Publicaciones recientes de Instagram" hidden></div>
+    <div class="instagram-feed__layout" data-feed-layout hidden>
+      <div class="instagram-feed__lead" data-feed-feature></div>
+      <div class="instagram-feed__list" data-feed-grid role="group" aria-label="Publicaciones recientes"></div>
+    </div>
+
+    <details class="instagram-feed__more" data-feed-more hidden>
+      <summary class="button instagram-feed__toggle">
+        <span class="instagram-feed__show" data-feed-more-label>Ver 3 publicaciones más</span>
+        <span class="instagram-feed__hide">Mostrar menos</span>
+        <Plus size={18} aria-hidden="true" />
+      </summary>
+      <div class="instagram-feed__more-grid" data-feed-more-grid></div>
+    </details>
   </div>
 </section>
 
@@ -60,23 +71,29 @@ const feedUrl =
     year: 'numeric',
   });
   const postCacheKey = 'conquistadores-instagram-feed:posts:v2';
+  const companionCount = 3;
+  const postLimit = 1 + 2 * companionCount;
   const excludedMediaTypes = new Set(['VIDEO', 'REELS']);
 
   document.querySelectorAll<HTMLElement>('[data-instagram-feed]').forEach((section) => {
     const endpoint = section.dataset.feedUrl;
     const status = section.querySelector<HTMLElement>('[data-feed-status]');
     const skeleton = section.querySelector<HTMLElement>('[data-feed-skeleton]');
+    const layout = section.querySelector<HTMLElement>('[data-feed-layout]');
     const feature = section.querySelector<HTMLElement>('[data-feed-feature]');
     const grid = section.querySelector<HTMLElement>('[data-feed-grid]');
+    const more = section.querySelector<HTMLDetailsElement>('[data-feed-more]');
+    const moreLabel = section.querySelector<HTMLElement>('[data-feed-more-label]');
+    const moreGrid = section.querySelector<HTMLElement>('[data-feed-more-grid]');
 
-    if (!endpoint || !status || !grid) return;
+    if (!endpoint || !status || !skeleton || !layout || !feature || !grid || !more || !moreLabel || !moreGrid) return;
 
     const showStatus = (message: string) => {
       status.textContent = message;
       status.hidden = false;
-      if (skeleton) skeleton.hidden = true;
-      if (feature) feature.hidden = true;
-      grid.hidden = true;
+      skeleton.hidden = true;
+      layout.hidden = true;
+      more.hidden = true;
     };
 
     const formatPostDate = (post: InstagramPost) => {
@@ -92,60 +109,39 @@ const feedUrl =
 
     const getPostExcerpt = (post: InstagramPost) => {
       const caption = post.caption?.trim() || '';
-      if (!caption) return 'Lee la publicación completa que compartió el colegio.';
-
       const firstLine = caption.split(/\r?\n/, 1)[0]?.trim() || '';
-      const rest = caption.slice(firstLine.length).trim();
-      const excerpt = rest || (caption === firstLine ? 'Lee el mensaje completo de esta publicación.' : caption);
+      const excerpt = caption.slice(firstLine.length).trim();
       return excerpt.length > 180 ? `${excerpt.slice(0, 177).trimEnd()}…` : excerpt;
-    };
-
-    const getMediaLabel = (mediaType: string) => {
-      if (mediaType === 'CAROUSEL_ALBUM') return 'Carrusel';
-      if (mediaType === 'VIDEO' || mediaType === 'REELS') return 'Video';
-      return 'Fotografía';
     };
 
     const createMedia = (post: InstagramPost, featured: boolean) => {
       const mediaFrame = document.createElement('span');
-      mediaFrame.className = `instagram-feed__media${featured ? ' instagram-feed__media--featured' : ''}`;
+      mediaFrame.className = 'instagram-feed__media';
 
-      const isVideo = post.mediaType === 'VIDEO' || post.mediaType === 'REELS';
-      let media: HTMLImageElement | HTMLVideoElement;
-      if (isVideo) {
-        const video = document.createElement('video');
-        video.className = 'instagram-feed__visual';
-        video.src = post.mediaUrl;
-        video.muted = true;
-        video.playsInline = true;
-        video.preload = 'metadata';
-        video.setAttribute('aria-label', `Vista previa del video: ${getPostTitle(post)}`);
-        media = video;
-      } else {
-        const image = document.createElement('img');
-        image.className = 'instagram-feed__visual';
-        image.src = post.mediaUrl;
-        image.alt = getPostTitle(post);
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.width = 960;
-        image.height = 720;
-        media = image;
-      }
+      const image = document.createElement('img');
+      image.className = 'instagram-feed__visual';
+      image.alt = getPostTitle(post);
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.width = 960;
+      image.height = 720;
 
       const mediaFallback = document.createElement('span');
       mediaFallback.className = 'instagram-feed__media-fallback';
       mediaFallback.textContent = 'Vista previa no disponible';
       mediaFallback.hidden = true;
-      media.addEventListener('error', () => {
-        media.hidden = true;
+      image.addEventListener('error', () => {
+        image.hidden = true;
         mediaFallback.hidden = false;
       }, { once: true });
-
-      const mediaLabel = document.createElement('span');
-      mediaLabel.className = 'instagram-feed__media-label';
-      mediaLabel.textContent = getMediaLabel(post.mediaType);
-      mediaFrame.append(media, mediaFallback, mediaLabel);
+      image.src = post.mediaUrl;
+      mediaFrame.append(image, mediaFallback);
+      if (featured) {
+        const latest = document.createElement('span');
+        latest.className = 'instagram-feed__latest';
+        latest.textContent = 'Más reciente';
+        mediaFrame.append(latest);
+      }
       return mediaFrame;
     };
 
@@ -159,7 +155,7 @@ const feedUrl =
       link.href = `/instagram/publicacion/?id=${encodeURIComponent(post.id)}`;
       link.setAttribute('aria-label', `Leer publicación: ${title}`);
 
-      const content = document.createElement('span');
+      const content = document.createElement('div');
       content.className = 'instagram-feed__post-content';
 
       const meta = document.createElement('span');
@@ -175,16 +171,22 @@ const feedUrl =
       heading.className = 'instagram-feed__post-title';
       heading.textContent = title;
 
-      const excerpt = document.createElement('span');
-      excerpt.className = 'instagram-feed__post-excerpt';
-      excerpt.textContent = getPostExcerpt(post);
+      content.append(meta, heading);
+      if (featured) {
+        const excerptText = getPostExcerpt(post);
+        if (excerptText) {
+          const excerpt = document.createElement('p');
+          excerpt.className = 'instagram-feed__post-excerpt';
+          excerpt.textContent = excerptText;
+          content.append(excerpt);
+        }
 
-      const action = document.createElement('span');
-      action.className = 'instagram-feed__read-more';
-      action.textContent = 'Leer publicación';
-      action.setAttribute('aria-hidden', 'true');
-
-      content.append(meta, heading, excerpt, action);
+        const action = document.createElement('span');
+        action.className = 'instagram-feed__read-more';
+        action.textContent = 'Leer publicación';
+        action.setAttribute('aria-hidden', 'true');
+        content.append(action);
+      }
       link.append(createMedia(post, featured), content);
       return link;
     };
@@ -198,7 +200,7 @@ const feedUrl =
       }
     };
 
-    fetch(`${endpoint}${endpoint.includes('?') ? '&' : '?'}limit=7`, {
+    fetch(`${endpoint}${endpoint.includes('?') ? '&' : '?'}limit=${postLimit}`, {
       cache: 'no-store',
       headers: { Accept: 'application/json' },
       credentials: 'omit',
@@ -234,18 +236,20 @@ const feedUrl =
 
         saveCachedPosts(validPosts);
         status.hidden = true;
-        if (skeleton) skeleton.hidden = true;
+        skeleton.hidden = true;
 
-        if (feature) {
-          feature.replaceChildren(renderPost(validPosts[0], true));
-          feature.hidden = false;
-          const remainingPosts = validPosts.slice(1);
-          grid.replaceChildren(...remainingPosts.map((post) => renderPost(post)));
-          grid.hidden = remainingPosts.length === 0;
-        } else {
-          grid.replaceChildren(...validPosts.map((post) => renderPost(post)));
-          grid.hidden = false;
-        }
+        const companions = validPosts.slice(1, 1 + companionCount);
+        const additional = validPosts.slice(1 + companionCount, postLimit);
+        feature.replaceChildren(renderPost(validPosts[0], true));
+        grid.replaceChildren(...companions.map((post) => renderPost(post)));
+        grid.hidden = companions.length === 0;
+        layout.hidden = false;
+
+        moreGrid.replaceChildren(...additional.map((post) => renderPost(post)));
+        moreLabel.textContent = additional.length === 1
+          ? 'Ver 1 publicación más'
+          : `Ver ${additional.length} publicaciones más`;
+        more.hidden = additional.length === 0;
       })
       .catch(() => {
         showStatus('No pudimos cargar las publicaciones ahora. Puedes verlas directamente en Instagram.');
@@ -259,362 +263,329 @@ const feedUrl =
   }
 
   .instagram-feed {
-    overflow: hidden;
+    padding-block: var(--discovery-section-space, var(--space-8));
   }
 
   .instagram-feed__heading {
     display: flex;
+    flex-wrap: wrap;
     align-items: end;
     justify-content: space-between;
-    gap: var(--space-5);
-    margin-block-end: var(--space-6);
-  }
-
-  .instagram-feed__intro {
-    max-width: 43rem;
+    gap: var(--space-4) var(--space-6);
+    margin-block-end: clamp(1.25rem, 2.5vw, 2rem);
   }
 
   .instagram-feed__heading h2 {
-    max-width: 20ch;
     margin-block-end: var(--space-3);
-    color: var(--color-primary-deep);
-    font-size: var(--font-size-2xl);
-    text-wrap: balance;
+    font-size: clamp(1.85rem, 3.25vw, 3.05rem);
+  }
+
+  .instagram-feed__heading h2::after {
+    display: block;
+    width: 3rem;
+    height: 0.24rem;
+    margin-block-start: var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
   }
 
   .instagram-feed__heading p {
-    max-width: 62ch;
+    max-width: 65ch;
     margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-lg);
+    color: var(--color-text);
   }
 
-  .instagram-feed__heading .button {
-    flex: 0 0 auto;
-    gap: var(--space-2);
+  .instagram-feed__archive {
+    border-color: var(--color-border);
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / 0.65);
+    color: var(--color-primary-deep);
   }
 
-  :global(.instagram-feed__heading .button--secondary) {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-surface);
-  }
-
-  :global(.instagram-feed__heading .button--secondary:hover) {
-    border-color: var(--color-primary-deep);
-    background: var(--color-primary-deep);
-  }
-
-  .instagram-feed__heading svg {
-    width: 1.15rem;
-    height: 1.15rem;
-    flex: none;
+  .instagram-feed__archive:hover {
+    border-color: var(--color-primary-alt);
+    background: white;
   }
 
   .instagram-feed__status {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 2rem;
     margin: 0 0 var(--space-4);
     color: var(--color-text-muted);
     font-size: var(--font-size-sm);
   }
 
-  .instagram-feed__status::before {
-    width: 0.65rem;
-    height: 0.65rem;
-    flex: none;
-    border-radius: 50%;
-    background: var(--color-accent-strong);
-    content: "";
-    animation: instagram-pulse 1.2s ease-in-out infinite alternate;
+  .instagram-feed__layout,
+  .instagram-feed__list,
+  .instagram-feed__more-grid {
+    display: grid;
+    gap: var(--space-3);
   }
 
-  .instagram-feed__skeleton {
-    display: grid;
-    gap: var(--space-5);
+  .instagram-feed__layout {
+    gap: clamp(0.9rem, 2vw, 1.5rem);
   }
 
   .instagram-feed__skeleton-lead,
-  .instagram-feed__skeleton-grid span {
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background: linear-gradient(100deg, var(--color-surface-muted) 25%, var(--color-surface) 42%, var(--color-surface-muted) 60%);
-    background-size: 220% 100%;
-    animation: instagram-shimmer 1.5s ease-in-out infinite;
+  .instagram-feed__skeleton .instagram-feed__list span {
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
   }
 
   .instagram-feed__skeleton-lead {
-    min-height: 17rem;
+    min-height: clamp(20rem, 40vw, 32rem);
   }
 
-  .instagram-feed__skeleton-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
-
-  .instagram-feed__skeleton-grid span {
-    min-height: 12rem;
-  }
-
-  .instagram-feed__lead {
-    margin-block-end: var(--space-5);
+  .instagram-feed__skeleton .instagram-feed__list span {
+    min-height: 6.25rem;
   }
 
   :global(.instagram-feed__post) {
     display: grid;
-    min-width: 0;
+    grid-template-columns: clamp(5.2rem, 26%, 9rem) minmax(0, 1fr);
+    position: relative;
+    min-height: 6.25rem;
     overflow: hidden;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
-    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
+    color: var(--color-primary-deep);
     text-decoration: none;
-    transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
   }
 
-  :global(.instagram-feed__post:hover) {
+  :global(.instagram-feed__post:not(.instagram-feed__post--featured):hover) {
     border-color: var(--color-primary-alt);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
+    background: var(--color-surface-soft);
   }
 
-  :global(.instagram-feed__post:focus-visible) {
-    outline: 0.2rem solid var(--color-focus);
-    outline-offset: 0.2rem;
+  :global(.instagram-feed__post:not(.instagram-feed__post--featured)::after),
+  :global(.instagram-feed__read-more::after) {
+    width: 0.46rem;
+    height: 0.46rem;
+    border-block-start: 2px solid currentColor;
+    border-inline-end: 2px solid currentColor;
+    content: '';
+    transform: rotate(45deg);
+  }
+
+  :global(.instagram-feed__post:not(.instagram-feed__post--featured)::after) {
+    position: absolute;
+    inset-inline-end: var(--space-4);
+    inset-block-start: calc(50% - 0.23rem);
+    color: var(--color-primary-alt);
+    transition: translate var(--transition-fast);
+  }
+
+  :global(.instagram-feed__post:not(.instagram-feed__post--featured):hover::after) {
+    translate: 0.12rem;
   }
 
   :global(.instagram-feed__media) {
     position: relative;
     display: block;
     overflow: hidden;
-    aspect-ratio: 4 / 3;
-    background: var(--color-primary-deep);
-  }
-
-  :global(.instagram-feed__media--featured) {
-    aspect-ratio: 5 / 3.5;
+    background: var(--color-primary);
   }
 
   :global(.instagram-feed__visual),
   :global(.instagram-feed__media-fallback) {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
   }
 
   :global(.instagram-feed__visual) {
-    transition: transform var(--transition-base);
-  }
-
-  :global(.instagram-feed__post:hover .instagram-feed__visual) {
-    transform: scale(1.025);
+    object-fit: cover;
   }
 
   :global(.instagram-feed__media-fallback) {
     display: grid;
     place-items: center;
-    padding: var(--space-5);
+    padding: var(--space-2);
     color: var(--color-surface);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-xs);
     text-align: center;
   }
 
-  :global(.instagram-feed__media-label) {
+  :global(.instagram-feed__latest) {
     position: absolute;
     inset-block-start: var(--space-4);
     inset-inline-start: var(--space-4);
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface);
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
     color: var(--color-primary-deep);
     font-size: var(--font-size-xs);
     font-weight: 800;
   }
 
   :global(.instagram-feed__post-content) {
-    display: flex;
+    display: grid;
+    align-content: center;
+    gap: 0.35rem;
     min-width: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    padding: 0.75rem 2rem 0.75rem clamp(0.75rem, 2vw, 1.25rem);
   }
 
   :global(.instagram-feed__meta) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-block-end: var(--space-3);
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
-    font-weight: 700;
+    font-weight: 650;
+    line-height: 1.3;
   }
 
   :global(.instagram-feed__post-title) {
-    display: -webkit-box;
-    overflow: hidden;
-    margin-block: 0 var(--space-2);
-    color: var(--color-primary-deep);
-    font-size: var(--font-size-lg);
-    line-height: 1.35;
+    margin: 0;
+    color: inherit;
+    font-size: clamp(0.87rem, 0.83rem + 0.35vw, 1.13rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
     text-wrap: pretty;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+  }
+
+  :global(.instagram-feed__post--featured) {
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+    background: linear-gradient(145deg, var(--color-primary-deep), var(--color-primary));
+    box-shadow: var(--shadow-sm);
+    color: white;
+  }
+
+  :global(.instagram-feed__post--featured .instagram-feed__media) {
+    aspect-ratio: 16 / 9;
+  }
+
+  :global(.instagram-feed__post--featured .instagram-feed__visual) {
+    object-position: center 34%;
+    transition: transform 350ms ease-out;
+  }
+
+  :global(.instagram-feed__post--featured:hover .instagram-feed__visual) {
+    transform: scale(1.025);
+  }
+
+  :global(.instagram-feed__post--featured .instagram-feed__post-content) {
+    gap: var(--space-2);
+    padding: clamp(1.15rem, 2vw, 1.5rem);
+  }
+
+  :global(.instagram-feed__post--featured .instagram-feed__meta) {
+    color: var(--color-surface-muted);
+  }
+
+  :global(.instagram-feed__post--featured .instagram-feed__post-title) {
+    font-size: clamp(1.45rem, 1.12rem + 1.25vw, 2.15rem);
+    line-height: 1.18;
   }
 
   :global(.instagram-feed__post-excerpt) {
     display: -webkit-box;
     overflow: hidden;
-    margin-block-end: var(--space-4);
-    color: var(--color-text-muted);
+    margin: 0;
+    color: var(--color-surface-muted);
     font-size: var(--font-size-sm);
-    line-height: var(--line-height-body);
+    line-height: 1.5;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
   }
 
   :global(.instagram-feed__read-more) {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    margin-block-start: auto;
-    color: var(--color-primary);
+    margin-block-start: 0.35rem;
+    color: var(--color-accent);
     font-size: var(--font-size-sm);
-    font-weight: 900;
+    font-weight: 800;
   }
 
-  :global(.instagram-feed__read-more::after) {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-block-start: 2px solid currentColor;
-    border-inline-end: 2px solid currentColor;
-    content: "";
-    transform: rotate(45deg);
+  :global(.instagram-feed__post--featured:hover .instagram-feed__read-more) {
+    text-decoration: underline;
+    text-underline-offset: 0.24em;
   }
 
-  :global(.instagram-feed__post:hover .instagram-feed__read-more) {
-    color: var(--color-primary-alt);
+  .instagram-feed__more {
+    margin-block-start: clamp(1rem, 2.2vw, 1.75rem);
   }
 
-  .instagram-feed__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+  .instagram-feed__toggle {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    color: var(--color-primary-deep);
+    cursor: pointer;
+    list-style: none;
   }
 
-  :global(.instagram-feed__post--featured) {
-    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.8fr);
-    align-items: stretch;
+  .instagram-feed__toggle::-webkit-details-marker {
+    display: none;
   }
 
-  :global(.instagram-feed__post--featured .instagram-feed__post-content) {
-    justify-content: center;
-    padding: clamp(1.5rem, 4vw, 3.5rem);
+  .instagram-feed__toggle:hover {
+    background: color-mix(in srgb, var(--color-accent) 80%, white);
   }
 
-  :global(.instagram-feed__post--featured .instagram-feed__meta) {
-    margin-block-end: var(--space-5);
+  .instagram-feed__toggle svg {
+    flex: none;
+    transition: rotate var(--transition-fast);
   }
 
-  :global(.instagram-feed__post--featured .instagram-feed__post-title) {
-    margin-block-end: var(--space-4);
-    font-size: clamp(1.55rem, 1.2rem + 1.5vw, 2.35rem);
-    line-height: 1.2;
+  .instagram-feed__hide,
+  .instagram-feed__more[open] .instagram-feed__show {
+    display: none;
   }
 
-  :global(.instagram-feed__post--featured .instagram-feed__post-excerpt) {
-    margin-block-end: var(--space-6);
-    font-size: var(--font-size-base);
+  .instagram-feed__more[open] .instagram-feed__hide {
+    display: inline;
   }
 
-  @media (min-width: 44rem) {
-    .instagram-feed__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-5);
+  .instagram-feed__more[open] .instagram-feed__toggle svg {
+    rotate: 45deg;
+  }
+
+  .instagram-feed__more-grid {
+    margin-block-start: var(--space-4);
+  }
+
+  .instagram-feed__more:not([open]) .instagram-feed__more-grid {
+    display: none;
+  }
+
+  @media (min-width: 55rem) {
+    .instagram-feed__layout {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
     }
 
-    .instagram-feed__skeleton-grid {
+    .instagram-feed__lead {
+      display: grid;
+      min-width: 0;
+    }
+
+    .instagram-feed__list {
+      grid-auto-rows: 1fr;
+    }
+
+    :global(.instagram-feed__post--featured .instagram-feed__media) {
+      aspect-ratio: 1.9;
+    }
+
+    .instagram-feed__more-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 68rem) {
-    .instagram-feed__grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  @media (prefers-reduced-motion: no-preference) {
+    .instagram-feed__more[open] .instagram-feed__more-grid {
+      animation: activities-reveal 210ms ease-out both;
     }
 
-    .instagram-feed__skeleton-lead {
-      min-height: 27rem;
-    }
-
-    .instagram-feed__skeleton-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .instagram-feed__skeleton-grid span {
-      min-height: 12.5rem;
-    }
-  }
-
-  @media (max-width: 52rem) {
-    :global(.instagram-feed__post--featured) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    :global(.instagram-feed__media--featured) {
-      aspect-ratio: 16 / 10;
-    }
-  }
-
-  @media (max-width: 42rem) {
-    .instagram-feed__heading {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .instagram-feed__heading .button {
-      width: 100%;
-      justify-content: center;
-    }
-
-    .instagram-feed__grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .instagram-feed__skeleton-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .instagram-feed__skeleton-grid span {
-      min-height: 9rem;
-    }
-
-    :global(.instagram-feed__post-content) {
-      padding: var(--space-4);
-    }
-  }
-
-  @keyframes instagram-shimmer {
-    to { background-position: -220% 0; }
-  }
-
-  @keyframes instagram-pulse {
-    to { opacity: 0.38; transform: scale(0.72); }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .instagram-feed__post,
-    .instagram-feed__visual,
-    .instagram-feed__skeleton-lead,
-    .instagram-feed__skeleton-grid span,
-    .instagram-feed__status::before {
-      transition: none;
-      animation: none;
+    @keyframes activities-reveal {
+      from { opacity: 0; translate: 0 0.35rem; }
+      to { opacity: 1; translate: 0 0; }
     }
   }
 </style>
