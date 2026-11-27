@@ -1,4 +1,5 @@
 ---
+import { CalendarDays, ChevronRight, CreditCard, Menu, X } from '@lucide/astro';
 import { enrollmentCta, primaryNavigation } from '../data/navigation';
 import { familyPortal } from '../data/family-portal';
 
@@ -22,7 +23,9 @@ function isCurrent(href: string): boolean {
     aria-controls="mobile-navigation"
     aria-label="Abrir menú principal"
   >
-    <span>Menú</span>
+    <Menu class="mobile-toggle__open" size={22} stroke-width={1.9} aria-hidden="true" />
+    <X class="mobile-toggle__close" size={22} stroke-width={1.9} aria-hidden="true" />
+    <span class="mobile-toggle__label">Menú</span>
   </button>
 
   <nav
@@ -33,7 +36,7 @@ function isCurrent(href: string): boolean {
     <div class="mobile-panel__inner">
       <div class="mobile-panel__group">
         <p class="mobile-panel__label">Explorar</p>
-        <ul class="mobile-links">
+        <ul class="mobile-links" role="list">
           {
             primaryNavigation.map((item) => (
               <li>
@@ -42,6 +45,7 @@ function isCurrent(href: string): boolean {
                   aria-current={isCurrent(item.href) ? 'page' : undefined}
                 >
                   {item.label}
+                  <ChevronRight size={17} stroke-width={1.8} aria-hidden="true" />
                 </a>
               </li>
             ))
@@ -50,22 +54,21 @@ function isCurrent(href: string): boolean {
       </div>
       <div class="mobile-panel__group mobile-panel__group--actions">
         <p class="mobile-panel__label">Para familias</p>
-        <a
-          class="mobile-cta"
-          href={familyPortal.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {familyPortal.ctaLabel}
-          <span class="sr-only">(se abre en una pestaña nueva)</span>
-        </a>
-        <a
-          class="mobile-secondary-cta"
-          href={enrollmentCta.href}
-          aria-current={isCurrent(enrollmentCta.href) ? 'page' : undefined}
-        >
-          {enrollmentCta.label}
-        </a>
+        <div class="mobile-panel__actions">
+          <a class="button button--primary" href={familyPortal.url} target="_blank" rel="noopener noreferrer">
+            <CreditCard size={19} aria-hidden="true" />
+            {familyPortal.ctaLabel}
+            <span class="sr-only">(se abre en una pestaña nueva)</span>
+          </a>
+          <a
+            class="button mobile-secondary-cta"
+            href={enrollmentCta.href}
+            aria-current={isCurrent(enrollmentCta.href) ? 'page' : undefined}
+          >
+            <CalendarDays size={19} aria-hidden="true" />
+            {enrollmentCta.label}
+          </a>
+        </div>
       </div>
     </div>
   </nav>
@@ -76,13 +79,20 @@ function isCurrent(href: string): boolean {
 
   const toggle = document.querySelector<HTMLButtonElement>('#mobile-menu-toggle');
   const panel = document.querySelector<HTMLElement>('#mobile-navigation');
+  const header = toggle?.closest('header');
   const desktopQuery = window.matchMedia('(min-width: 70rem)');
-  let lastFocused: HTMLElement | null = null;
 
   if (panel) panel.hidden = true;
 
   const focusableSelector =
     'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function sizeMenu() {
+    if (!header || !panel || panel.hidden) return;
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const availableHeight = Math.max(0, viewportHeight - header.getBoundingClientRect().bottom);
+    panel.style.setProperty('--mobile-panel-height', `${availableHeight}px`);
+  }
 
   function setMenuState(open: boolean, restoreFocus = true) {
     if (!toggle || !panel) return;
@@ -92,20 +102,17 @@ function isCurrent(href: string): boolean {
       'aria-label',
       open ? 'Cerrar menú principal' : 'Abrir menú principal',
     );
-    const label = toggle.querySelector('span');
+    const label = toggle.querySelector('.mobile-toggle__label');
     if (label) label.textContent = open ? 'Cerrar' : 'Menú';
     panel.hidden = !open;
     document.body.classList.toggle('nav-open', open);
 
     if (open) {
-      lastFocused =
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : toggle;
+      sizeMenu();
       const firstLink = panel.querySelector<HTMLElement>(focusableSelector);
       firstLink?.focus();
-    } else {
-      if (restoreFocus) (lastFocused ?? toggle).focus();
+    } else if (restoreFocus) {
+      toggle.focus();
     }
   }
 
@@ -114,8 +121,11 @@ function isCurrent(href: string): boolean {
   });
 
   panel?.addEventListener('click', (event) => {
-    if (event.target instanceof HTMLAnchorElement) setMenuState(false, false);
+    if (event.target instanceof Element && event.target.closest('a')) setMenuState(false, false);
   });
+
+  window.addEventListener('resize', sizeMenu);
+  window.visualViewport?.addEventListener('resize', sizeMenu);
 
   document.addEventListener('keydown', (event) => {
     if (!toggle || !panel || toggle.getAttribute('aria-expanded') !== 'true') {
@@ -158,30 +168,54 @@ function isCurrent(href: string): boolean {
 
   .mobile-toggle {
     display: none;
-    min-width: 3.25rem;
-    min-height: 2.8rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    flex: none;
     align-items: center;
     justify-content: center;
-    padding: 0.6rem 0.8rem;
-    border: 2px solid var(--color-accent);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--color-surface);
-    cursor: pointer;
+    gap: var(--space-2);
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-primary-deep);
     font-size: var(--font-size-xs);
-    font-weight: 900;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-weight: 850;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
   }
 
   :global(.mobile-nav-ready) .mobile-toggle {
     display: inline-flex;
   }
 
+  .mobile-toggle:is(:hover, [aria-expanded='true']) {
+    border-color: var(--color-primary-alt);
+    background: var(--color-surface-soft);
+  }
+
+  .mobile-toggle:focus-visible,
+  .mobile-panel a:focus-visible {
+    outline-color: var(--color-primary-alt);
+  }
+
+  .mobile-toggle__label,
+  .mobile-toggle__close,
+  .mobile-toggle[aria-expanded='true'] .mobile-toggle__open {
+    display: none;
+  }
+
+  .mobile-toggle[aria-expanded='true'] .mobile-toggle__close {
+    display: block;
+  }
+
   .mobile-panel {
+    flex-basis: 100%;
     width: 100%;
-    background: var(--color-primary-deep);
-    color: var(--color-surface);
+    background:
+      radial-gradient(ellipse 23rem 19rem at 100% 0%, rgb(230 184 63 / 0.18), transparent 92%),
+      linear-gradient(160deg, white, var(--color-surface-soft));
+    color: var(--color-primary-deep);
   }
 
   :global(.mobile-nav-ready) .mobile-panel {
@@ -189,29 +223,40 @@ function isCurrent(href: string): boolean {
     z-index: var(--layer-nav);
     inset-block-start: 100%;
     inset-inline: 0;
-    height: calc(100svh - var(--header-height-mobile));
+    height: var(--mobile-panel-height, calc(100dvh - var(--header-height-mobile)));
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-block-start: 1px solid rgb(255 255 255 / 0.16);
+    border-block-start: 1px solid var(--color-border);
   }
 
   .mobile-panel__inner {
     width: min(100% - (2 * var(--page-gutter)), 35rem);
     margin-inline: auto;
-    padding-block: var(--space-5) var(--space-7);
+    padding-block: var(--space-5) max(var(--space-6), env(safe-area-inset-bottom));
   }
 
   .mobile-panel__group + .mobile-panel__group {
-    margin-block-start: var(--space-6);
+    margin-block-start: var(--space-5);
   }
 
   .mobile-panel__label {
-    margin: 0 0 var(--space-2);
-    color: var(--color-accent);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    color: var(--color-primary-alt);
     font-size: var(--font-size-xs);
-    font-weight: 900;
-    letter-spacing: 0.1em;
+    font-weight: 850;
+    letter-spacing: 0.075em;
     text-transform: uppercase;
+  }
+
+  .mobile-panel__label::before {
+    width: 1rem;
+    height: 0.22rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
   }
 
   .mobile-links {
@@ -220,61 +265,88 @@ function isCurrent(href: string): boolean {
     list-style: none;
   }
 
-  .mobile-links > li {
-    border-block-end: 1px solid rgb(255 255 255 / 0.14);
+  .mobile-links > li + li {
+    margin-block-start: var(--space-1);
   }
 
   .mobile-links a {
     display: flex;
-    min-height: 3.2rem;
+    min-height: 2.8rem;
     align-items: center;
-    padding: 0.7rem var(--space-3);
-    color: var(--color-surface);
-    cursor: pointer;
-    font-size: var(--font-size-sm);
-    font-weight: 800;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 0.57rem var(--space-3);
+    border-radius: var(--radius-md);
+    color: inherit;
+    font-weight: 750;
     text-decoration: none;
   }
 
-  .mobile-links a:hover,
-  .mobile-links a[aria-current="page"] {
-    background: rgb(255 255 255 / 0.09);
-    color: var(--color-accent);
+  .mobile-links a svg {
+    flex: none;
+    color: var(--color-primary-alt);
   }
 
-  .mobile-cta {
-    display: flex;
+  .mobile-links a:hover {
+    background: var(--color-surface-muted);
+  }
+
+  .mobile-links a[aria-current='page'] {
+    background: color-mix(in srgb, var(--color-accent) 24%, white);
+    font-weight: 850;
+  }
+
+  .mobile-links a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .mobile-panel__actions {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .mobile-panel__actions .button {
     min-height: 3rem;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-accent);
-    color: var(--color-primary-deep);
-    font-size: var(--font-size-sm);
-    font-weight: 900;
-    text-decoration: none;
+    gap: var(--space-2);
+    border-radius: var(--radius-md);
+  }
+
+  .mobile-panel__actions .button svg {
+    flex: none;
   }
 
   .mobile-secondary-cta {
-    display: flex;
-    min-height: 3rem;
-    align-items: center;
-    justify-content: center;
-    margin-block-start: var(--space-3);
-    padding: 0.75rem 1rem;
-    border: 1px solid rgb(255 255 255 / 0.48);
-    border-radius: var(--radius-sm);
-    color: var(--color-surface);
-    font-size: var(--font-size-sm);
-    font-weight: 900;
-    text-decoration: none;
+    border: 1px solid var(--color-border);
+    background: white;
+    color: var(--color-primary-deep);
   }
 
-  .mobile-secondary-cta:hover,
-  .mobile-secondary-cta[aria-current="page"] {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
+  .mobile-secondary-cta:is(:hover, [aria-current='page']) {
+    border-color: var(--color-primary-alt);
+    background: var(--color-surface-soft);
+  }
+
+  @media (min-width: 32rem) {
+    .mobile-toggle__label {
+      display: inline;
+    }
+
+    .mobile-panel__actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.mobile-nav-ready) .mobile-panel:not([hidden]) .mobile-panel__inner {
+      animation: mobile-menu-enter 230ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes mobile-menu-enter {
+      from {
+        opacity: 0.8;
+        transform: translateY(-0.3rem);
+      }
+    }
   }
 
   @media (min-width: 70rem) {

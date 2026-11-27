@@ -1,10 +1,8 @@
 ---
 import { Image } from 'astro:assets';
-import logo from '../assets/images/brand/colegio-conquistadores-logo.png';
-import {
-  documentHubNavigation,
-  secondaryNavigation,
-} from '../data/navigation';
+import { Camera, CreditCard, MapPin, Phone } from '@lucide/astro';
+import logo from '../assets/images/brand/colegio-conquistadores-escudo-hd.webp';
+import { documentHubNavigation, enrollmentCta, secondaryNavigation } from '../data/navigation';
 import { site } from '../data/site';
 import { familyPortal } from '../data/family-portal';
 
@@ -13,126 +11,124 @@ const year = new Date().getFullYear();
 
 <footer class="site-footer">
   <div class="container site-footer__grid">
-    <div class="footer-brand">
+    <a class="footer-brand" href="/" aria-label={`${site.name}, inicio`}>
       <Image
         src={logo}
-        alt="Escudo del Colegio Conquistadores"
-        width={96}
-        height={104}
+        alt=""
+        widths={[112, 152, 224, 304, 336, 456]}
+        sizes="(min-width: 70rem) 152px, 112px"
+        width={456}
+        quality={90}
         loading="lazy"
       />
-      <div>
-        <p class="footer-brand__name">{site.name}</p>
-        <p>{site.tagline}</p>
-      </div>
-    </div>
+    </a>
 
     <nav aria-label="Navegación secundaria">
       <h2>Explora</h2>
-      <ul>
+      <ul role="list">
         {secondaryNavigation.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
       </ul>
     </nav>
 
     <nav aria-label="Documentos importantes">
       <h2>Documentos</h2>
-      <ul>
-        {
-          documentHubNavigation.map((item) => (
-            <li>
-              <a href={item.href}>{item.label}</a>
-            </li>
-          ))
-        }
+      <ul role="list">
+        {documentHubNavigation.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
       </ul>
     </nav>
 
     <nav aria-label="Accesos para familias">
       <h2>Familias</h2>
-      <ul>
+      <ul role="list">
         <li>
-          <a
-            class="footer-portal"
-            href={familyPortal.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {familyPortal.shortLabel}
+          <a class="footer-portal" href={familyPortal.url} target="_blank" rel="noopener noreferrer">
+            <CreditCard size={16} stroke-width={1.8} aria-hidden="true" />
+            <span>{familyPortal.shortLabel}</span>
             <span class="sr-only">(se abre en una pestaña nueva)</span>
           </a>
         </li>
-        <li><a href="/matriculas-2027/">Matrículas 2027</a></li>
+        <li><a href={enrollmentCta.href}>{enrollmentCta.label}</a></li>
       </ul>
     </nav>
 
     <div>
       <h2>Contacto</h2>
       <address>
-        <a href={site.address.mapsUrl} target="_blank" rel="noopener noreferrer">
-          {site.address.display}
+        <a href={site.address.mapsPlaceUrl} target="_blank" rel="noopener noreferrer">
+          <MapPin size={17} stroke-width={1.8} aria-hidden="true" />
+          <span>{site.address.display}</span>
+          <span class="sr-only">(se abre en una pestaña nueva)</span>
         </a>
-        <a href={site.phone.href}>{site.phone.display}</a>
+        <a href={site.phone.href}>
+          <Phone size={17} stroke-width={1.8} aria-hidden="true" />
+          <span>{site.phone.display}</span>
+        </a>
+        <a href={site.social.instagram.url} target="_blank" rel="noopener noreferrer">
+          <Camera size={17} stroke-width={1.8} aria-hidden="true" />
+          <span>Instagram</span>
+          <span class="sr-only">(se abre en una pestaña nueva)</span>
+        </a>
       </address>
-      <a
-        class="footer-social"
-        href={site.social.instagram.url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Instagram <span class="sr-only">(sitio externo)</span>
-      </a>
     </div>
   </div>
-  <div class="container site-footer__bottom">
-    <p>© {year} {site.name}</p>
-    <p>
-      <a href="/privacidad/">Privacidad</a>
-      <span aria-hidden="true"> · </span>
-      Los enlaces externos se abren en otra pestaña.
-    </p>
+
+  <div class="site-footer__legal">
+    <div class="container site-footer__bottom">
+      <p>© {year} {site.name}</p>
+      <p>
+        <a href="/privacidad/">Privacidad</a>
+        <span aria-hidden="true"> · </span>
+        Los enlaces externos se abren en otra pestaña.
+      </p>
+    </div>
   </div>
 </footer>
 
 <style>
   .site-footer {
-    padding-block: var(--space-7) var(--space-5);
-    background: var(--color-primary-deep);
-    color: rgb(255 255 255 / 0.84);
+    background: var(--color-primary);
+    color: var(--color-surface-muted);
   }
 
   .site-footer__grid {
     display: grid;
-    gap: var(--space-6);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(1.4rem, 3vw, 2.6rem) var(--space-4);
+    padding-block: clamp(2.5rem, 4.5vw, 4rem);
   }
 
   .footer-brand {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
+    grid-column: 1 / -1;
+    justify-self: center;
+    border-radius: var(--radius-md);
   }
 
-  .footer-brand :global(img) {
-    width: 4.6rem;
-    height: 5rem;
-    object-fit: contain;
-  }
-
-  .footer-brand p {
-    margin: 0;
-  }
-
-  .footer-brand__name {
-    color: var(--color-surface);
-    font-size: var(--font-size-lg);
-    font-weight: 900;
+  .footer-brand img {
+    display: block;
+    width: 7rem;
+    height: auto;
   }
 
   h2 {
-    margin-block-end: var(--space-3);
-    color: var(--color-accent);
-    font-size: var(--font-size-sm);
-    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-2);
+    color: var(--color-surface);
+    font-size: var(--font-size-xs);
+    font-weight: 850;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+  }
+
+  h2::before {
+    flex: none;
+    width: 0.9rem;
+    height: 0.22rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
   }
 
   ul {
@@ -141,41 +137,74 @@ const year = new Date().getFullYear();
     list-style: none;
   }
 
-  li + li {
-    margin-block-start: var(--space-2);
-  }
-
-  a {
+  nav a,
+  address a {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    padding-block: 0.2rem;
     color: inherit;
+    font-size: var(--font-size-sm);
+    line-height: 1.35;
+    text-decoration: none;
+    text-underline-offset: 0.2em;
   }
 
-  a:hover {
+  nav a:hover,
+  address a:hover {
     color: var(--color-accent);
+    text-decoration: underline;
+  }
+
+  .site-footer__grid a:focus-visible {
+    outline-color: var(--color-accent);
   }
 
   address {
     display: grid;
-    gap: var(--space-2);
-    margin-block-end: var(--space-3);
+    justify-items: start;
     font-style: normal;
   }
 
-  .footer-social {
-    font-weight: 800;
+  address a,
+  .footer-portal {
+    gap: 0.35rem;
   }
 
-  .footer-portal {
+  address a svg,
+  .footer-portal svg {
+    flex: none;
+  }
+
+  address svg {
     color: var(--color-accent);
-    font-weight: 900;
+  }
+
+  nav a.footer-portal {
+    min-height: 2.5rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-primary-deep);
+    font-size: 0.84rem;
+    font-weight: 800;
+    transition: background-color var(--transition-fast);
+  }
+
+  nav a.footer-portal:hover {
+    background: color-mix(in srgb, var(--color-accent) 82%, white);
+  }
+
+  .site-footer__legal {
+    background: white;
+    color: var(--color-primary-deep);
   }
 
   .site-footer__bottom {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding-block-start: var(--space-6);
-    margin-block-start: var(--space-6);
-    border-block-start: 1px solid rgb(255 255 255 / 0.18);
+    gap: var(--space-1);
+    padding-block: var(--space-4);
     font-size: var(--font-size-xs);
   }
 
@@ -183,20 +212,36 @@ const year = new Date().getFullYear();
     margin: 0;
   }
 
-  @media (min-width: 42rem) {
+  .site-footer__bottom a {
+    color: inherit;
+  }
+
+  @media (min-width: 47rem) {
     .site-footer__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: var(--space-6);
     }
 
     .site-footer__bottom {
       flex-direction: row;
       justify-content: space-between;
+      gap: var(--space-4);
     }
   }
 
   @media (min-width: 70rem) {
     .site-footer__grid {
-      grid-template-columns: 1.35fr repeat(4, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr);
+      column-gap: clamp(1.25rem, 2.8vw, 2.6rem);
+    }
+
+    .footer-brand {
+      grid-column: auto;
+      justify-self: start;
+    }
+
+    .footer-brand img {
+      width: 9.5rem;
     }
   }
 </style>

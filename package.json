@@ -29,6 +29,7 @@
     "ci": "npm run check && npm run build && npm run validate"
   },
   "dependencies": {
+    "@lucide/astro": "^1.72.0",
     "astro": "^7.1.4"
   },
   "devDependencies": {
