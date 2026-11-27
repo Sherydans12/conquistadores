@@ -95,10 +95,10 @@ if (enrollmentHtml.includes('utiles-2026-1-basico')) {
   errors.push('/matriculas-2027/ presenta un documento de 2026 como contenido 2027.');
 }
 for (const html of [homeHtml, enrollmentHtml]) {
-  if (!html.includes('https://portal.edupay.baselogic.cl/')) {
+  if (!html.includes('href="https://portal.edupay.baselogic.cl/"')) {
     errors.push('Falta el acceso oficial a EduPay en una ruta requerida.');
   }
-  if (/<iframe\b/i.test(html)) {
+  if (/<iframe\b[^>]*\ssrc\s*=\s*["']?(?:https?:)?\/\/portal\.edupay\.baselogic\.cl(?=[/:?#"'\s>])/i.test(html)) {
     errors.push('EduPay no debe integrarse mediante iframe.');
   }
 }
