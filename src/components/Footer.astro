@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { Camera, CreditCard, MapPin, Phone } from '@lucide/astro';
+import baseLogicBadge from '../assets/images/brand/baselogic-footer.webp';
 import logo from '../assets/images/brand/colegio-conquistadores-escudo-hd.webp';
 import { documentHubNavigation, enrollmentCta, secondaryNavigation } from '../data/navigation';
 import { site } from '../data/site';
@@ -75,11 +76,25 @@ const year = new Date().getFullYear();
   <div class="site-footer__legal">
     <div class="container site-footer__bottom">
       <p>© {year} {site.name}</p>
-      <p>
-        <a href="/privacidad/">Privacidad</a>
-        <span aria-hidden="true"> · </span>
-        Los enlaces externos se abren en otra pestaña.
-      </p>
+      <div class="site-footer__meta">
+        <p>
+          <a href="/privacidad/">Privacidad</a>
+          <span aria-hidden="true"> · </span>
+          Los enlaces externos se abren en otra pestaña.
+        </p>
+        <a class="footer-credit" href="https://baselogic.cl/" target="_blank" rel="noopener noreferrer">
+          <Image
+            src={baseLogicBadge}
+            alt="Desarrollado por BaseLogic"
+            width={224}
+            widths={[224, 448, 672]}
+            sizes="(min-width: 78rem) 224px, (min-width: 59rem) 18vw, 168px"
+            quality={93}
+            loading="lazy"
+          />
+          <span class="sr-only"> (se abre en otra pestaña)</span>
+        </a>
+      </div>
     </div>
   </div>
 </footer>
@@ -216,6 +231,33 @@ const year = new Date().getFullYear();
     color: inherit;
   }
 
+  .site-footer__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) clamp(0.75rem, 2vw, 1.5rem);
+  }
+
+  .footer-credit {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: clamp(10.5rem, 18vw, 14rem);
+    max-width: 100%;
+    min-height: 2.75rem;
+    align-items: center;
+    border-radius: var(--radius-sm);
+    transition: opacity var(--transition-fast);
+  }
+
+  .footer-credit img {
+    width: 100%;
+    height: auto;
+  }
+
+  .footer-credit:hover {
+    opacity: 0.8;
+  }
+
   @media (min-width: 47rem) {
     .site-footer__grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -225,7 +267,12 @@ const year = new Date().getFullYear();
     .site-footer__bottom {
       flex-direction: row;
       justify-content: space-between;
+      align-items: center;
       gap: var(--space-4);
+    }
+
+    .site-footer__meta {
+      flex-wrap: nowrap;
     }
   }
 
