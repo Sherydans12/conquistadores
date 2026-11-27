@@ -1,5 +1,5 @@
 import type { ImageMetadata } from 'astro';
-import heroImage from '../assets/images/home/fachada-colegio-conquistadores.webp';
+import heroImage from '../assets/images/home/fachada-colegio-conquistadores-hero.webp';
 import workshopImage from '../assets/images/home/taller-de-musica.webp';
 import academyImage from '../assets/images/home/academia-de-teatro.webp';
 import videoImage from '../assets/images/home/video-un-mundo-de-diferencias.webp';
@@ -43,24 +43,28 @@ export const home = {
   quickAccess: [
     {
       label: 'Matrículas 2027',
+      icon: 'calendar',
       description: 'Orientación y documentos del proceso.',
       href: '/matriculas-2027/',
       external: false,
     },
     {
       label: 'Documentos',
+      icon: 'documents',
       description: 'Calendarios, planes y reglamentos.',
       href: '/documentos/',
       external: false,
     },
     {
       label: 'Portal de pagos',
+      icon: 'payments',
       description: 'Pagos y certificados para familias.',
       href: familyPortal.url,
       external: true,
     },
     {
       label: 'Contacto',
+      icon: 'contact',
       description: 'Ubicación y canales oficiales.',
       href: '#contacto',
       external: false,
@@ -73,32 +77,39 @@ export const home = {
   },
   institutional: [
     {
+      icon: 'history',
       title: 'Historia',
       body: 'El Colegio Conquistadores fue fundado en 2018 por el profesor Arturo Galleguillos Trigo. Comenzó con cursos de 1° a 3° básico y ha ampliado progresivamente su propuesta educativa con un equipo comprometido y metodologías lúdicas.',
     },
     {
+      icon: 'mission',
       title: 'Misión',
       body: 'Brindar una educación integral e inclusiva, fomentando habilidades cognitivas, afectivas, artísticas y deportivas en un ambiente de alegría y respeto.',
     },
     {
+      icon: 'vision',
       title: 'Visión',
       body: 'Formar personas íntegras, con sólidos valores y capacidades académicas, que generen oportunidades y contribuyan activamente a la sociedad.',
     },
     {
+      icon: 'values',
       title: 'Valores',
       body: 'Respeto, solidaridad, innovación y compromiso guían el aprendizaje, el trabajo en equipo, el conocimiento y la inclusión.',
     },
   ],
   attributes: [
     {
+      id: 'integral',
       title: 'Educación integral',
       body: 'Aprendizajes académicos, afectivos, artísticos y deportivos que acompañan el desarrollo de cada estudiante.',
     },
     {
+      id: 'inclusive',
       title: 'Comunidad inclusiva',
       body: 'Una cultura de respeto que reconoce la diversidad y promueve la participación de toda la comunidad.',
     },
     {
+      id: 'active',
       title: 'Aprendizaje activo',
       body: 'Metodologías lúdicas y experiencias que conectan conocimiento, creatividad y colaboración.',
     },

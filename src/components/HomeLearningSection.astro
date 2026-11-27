@@ -1,0 +1,112 @@
+---
+import { GraduationCap, Lightbulb, UsersRound } from '@lucide/astro';
+import { home } from '../data/home';
+import SectionHeading from './SectionHeading.astro';
+
+const icons = {
+  integral: GraduationCap,
+  inclusive: UsersRound,
+  active: Lightbulb,
+};
+---
+
+<section class="section learning" id="como-aprendemos" aria-labelledby="attributes-title" tabindex="-1">
+  <SectionHeading
+    id="attributes-title"
+    eyebrow="Nuestra forma de aprender"
+    title="Una propuesta cercana, activa e inclusiva"
+  />
+
+  <ul class="learning__principles" role="list">
+    {home.attributes.map(({ id, title, body }) => {
+      const Icon = icons[id];
+      return (
+        <li class="learning__principle">
+          <span class="learning__icon" aria-hidden="true">
+            <Icon size={25} stroke-width={1.75} />
+          </span>
+          <div>
+            <h3>{title}</h3>
+            <p>{body}</p>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</section>
+
+<style>
+  .learning {
+    padding-block: var(--school-section-space);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .learning :global(.section-heading) {
+    margin-block-end: var(--space-6);
+  }
+
+  .learning :global(.section-heading h2) {
+    max-width: 24ch;
+    font-size: var(--school-heading-size);
+  }
+
+  .learning__principles {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: rgb(255 255 255 / 0.82);
+    list-style: none;
+  }
+
+  .learning__principle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+    padding: clamp(1.1rem, 2.6vw, 2rem);
+  }
+
+  .learning__principle + .learning__principle {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .learning__icon {
+    display: grid;
+    width: 3rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-accent) 26%, white);
+    color: var(--color-primary-deep);
+  }
+
+  .learning__principle h3 {
+    margin-block: var(--space-1) var(--space-2);
+    font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+    text-wrap: pretty;
+  }
+
+  .learning__principle p {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+  }
+
+  @container (min-width: 42rem) {
+    .learning__principles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .learning__principle {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .learning__principle + .learning__principle {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--color-border);
+    }
+  }
+</style>

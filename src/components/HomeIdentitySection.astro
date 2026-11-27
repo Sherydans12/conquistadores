@@ -1,0 +1,232 @@
+---
+import { Image } from 'astro:assets';
+import { BookOpen, Eye, Target, UsersRound } from '@lucide/astro';
+import culturalVisitImage from '../assets/images/home/visita-centro-cultural-mohamed-vi.webp';
+import familyImage from '../assets/images/home/encuentro-dia-de-la-familia.webp';
+import innovationImage from '../assets/images/home/muestra-de-robotica.webp';
+import { home } from '../data/home';
+import SectionHeading from './SectionHeading.astro';
+
+const icons = {
+  history: BookOpen,
+  mission: Target,
+  vision: Eye,
+  values: UsersRound,
+};
+---
+
+<section class="section identity" id="historia" aria-labelledby="identity-title" tabindex="-1">
+  <div class="identity__layout">
+    <div>
+      <SectionHeading
+        id="identity-title"
+        eyebrow="Identidad institucional"
+        title="Historia, misión, visión y valores"
+        description="Los principios que orientan nuestra comunidad se viven en experiencias de aprendizaje, encuentro e innovación."
+      />
+      <div class="identity__cards">
+        {home.institutional.map((item) => {
+          const Icon = icons[item.icon];
+          return (
+            <article class="identity__card">
+              <h3>
+                <span aria-hidden="true"><Icon size={23} stroke-width={1.8} /></span>
+                {item.title}
+              </h3>
+              <p>{item.body}</p>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+
+    <figure class="identity__collage">
+      <div class="identity__photos">
+        <Image
+          class="identity__photo identity__photo--main"
+          src={culturalVisitImage}
+          alt="Estudiantes del Colegio Conquistadores durante una visita al Centro Cultural Mohamed VI"
+          widths={[480, 640, 800, 1200, 1448]}
+          sizes="(min-width: 42rem) clamp(28rem, 50.67vw, 41.34rem), 92vw"
+          quality={88}
+          loading="lazy"
+        />
+        <Image
+          class="identity__photo"
+          src={familyImage}
+          alt="Familias y estudiantes compartiendo durante el Día de la Familia"
+          widths={[320, 480, 640, 800]}
+          sizes="(min-width: 86rem) 15rem, (min-width: 65rem) 17vw, (min-width: 42rem) 35vw, 45vw"
+          quality={88}
+          loading="lazy"
+        />
+        <Image
+          class="identity__photo"
+          src={innovationImage}
+          alt="Estudiantes presentando su proyecto en una muestra de robótica"
+          widths={[320, 480, 640, 800]}
+          sizes="(min-width: 86rem) 15rem, (min-width: 65rem) 17vw, (min-width: 42rem) 35vw, 45vw"
+          quality={88}
+          loading="lazy"
+        />
+      </div>
+      <figcaption>Aprender también es explorar, crear y encontrarnos.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+  .identity {
+    border-block-start: 1px solid var(--color-border);
+    padding-block: var(--school-section-space) clamp(2.25rem, 4vw, 4rem);
+  }
+
+  .identity__layout {
+    display: grid;
+    gap: clamp(2rem, 3.7vw, 3.75rem);
+  }
+
+  .identity :global(.section-heading) {
+    margin-block-end: var(--space-6);
+  }
+
+  .identity figcaption::before {
+    flex: none;
+    width: 0.3rem;
+    height: 1.35rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .identity :global(.section-heading h2) {
+    max-width: 19ch;
+    margin-block-end: var(--space-3);
+    font-size: var(--school-heading-size);
+  }
+
+  .identity :global(.section-heading h2)::after {
+    display: block;
+    width: 4rem;
+    height: 0.3rem;
+    margin-block-start: var(--space-4);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .identity :global(.section-heading .description) {
+    max-width: 58ch;
+    color: var(--color-text);
+    font-size: var(--font-size-base);
+  }
+
+  .identity__cards {
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  .identity__card {
+    padding: clamp(1rem, 1.65vw, 1.5rem);
+    border-radius: var(--radius-lg);
+    background: rgb(255 255 255 / 0.88);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .identity__card h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-end: var(--space-2);
+    font-size: clamp(1.2rem, 1.5vw, 1.45rem);
+  }
+
+  .identity__card h3 span {
+    display: grid;
+    flex: none;
+    width: 2.65rem;
+    height: 2.65rem;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-accent) 26%, white);
+    color: var(--color-primary-deep);
+  }
+
+  .identity__card p {
+    margin: 0;
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    line-height: 1.55;
+  }
+
+  .identity__collage {
+    min-width: 0;
+    margin: 0;
+    align-self: center;
+  }
+
+  .identity__photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .identity__photo {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: 1;
+    border: 3px solid white;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-muted);
+    object-fit: cover;
+    object-position: center 54%;
+  }
+
+  .identity__photo--main {
+    grid-column: 1 / -1;
+    aspect-ratio: 4 / 3;
+    object-position: center 65%;
+  }
+
+  .identity figcaption {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block-start: var(--space-4);
+    color: var(--color-primary-deep);
+    font-size: clamp(0.95rem, 1.35vw, 1.15rem);
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+
+  @media (min-width: 34rem) {
+    .identity__cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 42rem) {
+    .identity__photos {
+      grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      height: clamp(21rem, 38vw, 31rem);
+    }
+
+    .identity__photo {
+      aspect-ratio: auto;
+    }
+
+    .identity__photo--main {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+  }
+
+  @container (min-width: 54rem) {
+    .identity__layout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

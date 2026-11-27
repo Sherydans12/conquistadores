@@ -11,7 +11,7 @@ const { id = 'portal-familias' } = Astro.props;
 <section class="family-portal" id={id} aria-labelledby={`${id}-title`}>
   <div class="container family-portal__layout">
     <div class="family-portal__intro">
-      <h2 id={`${id}-title`}>{familyPortal.title}</h2>
+      <h2 id={`${id}-title`}>{familyPortal.title.join(' ')}</h2>
       <p>{familyPortal.description}</p>
       <a
         class="button button--primary family-portal__cta"

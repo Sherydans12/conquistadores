@@ -1,6 +1,9 @@
 ---
+import { Camera, ExternalLink, Map as MapIcon, MapPin, Navigation, Phone, Satellite } from '@lucide/astro';
 import { site } from '../data/site';
 import SectionHeading from './SectionHeading.astro';
+
+const { address, phone, social } = site;
 ---
 
 <section class="section contact" id="contacto" aria-labelledby="contact-title">
@@ -10,114 +13,278 @@ import SectionHeading from './SectionHeading.astro';
       eyebrow="Contacto y ubicación"
       title="Estamos en Coquimbo"
       description="Encuentra la dirección, el teléfono y los canales oficiales del colegio."
-      align="center"
     />
-    <div class="contact__grid">
-      <article class="contact__card">
-        <p class="contact__label">Dirección</p>
-        <h3>{site.address.display}</h3>
-        <p>
-          Consulta la ruta y los detalles de ubicación directamente en Google Maps.
-        </p>
-        <a
-          class="button button--primary"
-          href={site.address.mapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Abrir en Google Maps
+
+    <div class="contact__layout">
+      <div class="contact__address">
+        <span class="contact__pin" aria-hidden="true"><MapPin size={24} stroke-width={1.8} /></span>
+        <h3>{address.display}</h3>
+        <p>{site.name}</p>
+        <a class="button button--primary" href={address.mapsDirectionsUrl} target="_blank" rel="noopener noreferrer">
+          <Navigation size={17} aria-hidden="true" />
+          Cómo llegar
+          <span class="sr-only">(se abre en una pestaña nueva)</span>
         </a>
-        <p class="external-note">Google Maps se abre en otra pestaña.</p>
-      </article>
-      <article class="contact__card contact__card--primary">
-        <p class="contact__label">Teléfono</p>
-        <h3><a href={site.phone.href}>{site.phone.display}</a></h3>
-        <p>Comunícate directamente con el colegio durante el horario de atención.</p>
-        <a class="button button--primary" href={site.phone.href}>
-          Llamar al colegio
+      </div>
+
+      <div class="contact__map" data-contact-map>
+        <div class="contact__map-bar">
+          <div class="contact__map-controls" role="group" aria-label="Cambiar vista del mapa" hidden>
+            <button type="button" aria-controls="school-map" data-map-url={address.mapsEmbed.satellite}>
+              <Satellite size={17} aria-hidden="true" />
+              Satélite
+            </button>
+            <button type="button" aria-controls="school-map" data-map-url={address.mapsEmbed.street}>
+              <MapIcon size={17} aria-hidden="true" />
+              Calles
+            </button>
+          </div>
+          <a class="contact__map-link" href={address.mapsPlaceUrl} target="_blank" rel="noopener noreferrer">
+            <span class="sr-only">Abrir en </span>Google Maps
+            <ExternalLink size={15} aria-hidden="true" />
+            <span class="sr-only">(se abre en una pestaña nueva)</span>
+          </a>
+        </div>
+        <iframe
+          id="school-map"
+          src={address.mapsEmbed.satellite}
+          title="Ubicación del Colegio Conquistadores en Google Maps"
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="contact__channels">
+        <a class="contact__channel" href={phone.href}>
+          <span class="contact__channel-icon"><Phone size={20} aria-hidden="true" /></span>
+          <span>Llamar al colegio <strong>{phone.display}</strong></span>
         </a>
-      </article>
-      <article class="contact__card">
-        <p class="contact__label">Redes oficiales</p>
-        <h3>Conoce nuestra comunidad</h3>
-        <p>
-          Sigue las actividades y noticias del Colegio Conquistadores en Instagram.
-        </p>
-        <a
-          class="button button--primary"
-          href={site.social.instagram.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Visitar Instagram
+        <a class="contact__channel" href={social.instagram.url} target="_blank" rel="noopener noreferrer">
+          <span class="contact__channel-icon"><Camera size={20} aria-hidden="true" /></span>
+          <span>Redes oficiales <strong>Visitar Instagram</strong></span>
+          <ExternalLink class="contact__external-icon" size={15} aria-hidden="true" />
+          <span class="sr-only">(se abre en una pestaña nueva)</span>
         </a>
-        <p class="external-note">Instagram se abre en otra pestaña.</p>
-      </article>
+      </div>
     </div>
   </div>
 </section>
 
+<script>
+  const map = document.querySelector('[data-contact-map]');
+  const controls = map?.querySelector<HTMLElement>('.contact__map-controls');
+  const frame = map?.querySelector('iframe');
+
+  if (controls && frame) {
+    for (const button of controls.querySelectorAll<HTMLButtonElement>('[data-map-url]')) {
+      const url = button.dataset.mapUrl;
+      if (!url) continue;
+
+      button.addEventListener('click', () => {
+        frame.src = url;
+      });
+    }
+    controls.hidden = false;
+  }
+</script>
+
 <style>
   .contact {
-    background: var(--color-surface-soft);
+    padding-block: 0 var(--discovery-section-space);
   }
 
-  .contact__grid {
+  .contact > .container {
+    padding-block-start: var(--discovery-section-space);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .contact__layout {
     display: grid;
+    grid-template-areas: 'address' 'map' 'channels';
     gap: var(--space-4);
   }
 
-  .contact__card {
-    padding: clamp(1.4rem, 3vw, 2rem);
-    border: var(--border-width) solid var(--color-border);
+  .contact__address {
+    grid-area: address;
+    padding: clamp(1.35rem, 3vw, 2.25rem);
+    border-radius: var(--radius-lg);
+    background: radial-gradient(ellipse at top right, var(--color-primary-alt), transparent 68%), var(--color-primary-deep);
+    color: var(--color-surface);
+  }
+
+  .contact__pin,
+  .contact__channel-icon {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
     border-radius: var(--radius-md);
-    background: var(--color-surface);
-  }
-
-  .contact__card--primary {
-    border-color: var(--color-primary-deep);
-    border-block-start: 0.25rem solid var(--color-accent);
-    background: var(--color-primary);
-    color: var(--color-surface);
-  }
-
-  .contact__label {
-    margin-block-end: var(--space-2);
-    color: var(--color-primary-alt);
-    font-size: var(--font-size-xs);
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .contact__card--primary :is(.contact__label, h3, p, a) {
-    color: var(--color-surface);
-  }
-
-  .contact__card--primary .contact__label {
-    color: var(--color-accent);
-  }
-
-  .contact__card--primary .button {
+    background: color-mix(in srgb, var(--color-accent) 25%, white);
     color: var(--color-primary-deep);
   }
 
-  h3 {
-    margin-block-end: var(--space-3);
-    font-size: var(--font-size-xl);
+  .contact__pin {
+    margin-block-end: var(--space-4);
+    background: var(--color-accent);
   }
 
-  h3 a {
+  .contact__address h3 {
+    margin-block-end: var(--space-2);
+    color: white;
+    font-size: clamp(1.45rem, 2.5vw, 2rem);
+    text-wrap: pretty;
+  }
+
+  .contact__address p {
+    margin-block-end: var(--space-5);
+    color: var(--color-surface-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .contact__address .button {
+    border-radius: var(--radius-pill);
+  }
+
+  .contact__address .button:focus-visible {
+    outline-color: white;
+  }
+
+  .contact__map {
+    display: flex;
+    grid-area: map;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface-muted);
+  }
+
+  .contact__map-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2);
+    border-block-end: 1px solid var(--color-border);
+    background: white;
+  }
+
+  .contact__map-controls:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .contact__map-controls button,
+  .contact__map-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-primary-deep);
+    font-size: var(--font-size-sm);
+    font-weight: 800;
+  }
+
+  .contact__map-controls button {
+    padding-inline: 0.7rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
+    cursor: pointer;
+  }
+
+  .contact__map-controls button:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--color-accent) 34%, white);
+  }
+
+  .contact__map-bar :is(button, a):focus-visible {
+    outline-color: var(--color-primary-alt);
+    outline-offset: 2px;
+  }
+
+  .contact__map-link {
+    gap: var(--space-1);
+    margin-inline-start: auto;
+    padding-inline: var(--space-1);
+    text-decoration-color: var(--color-accent-strong);
+  }
+
+  .contact__map iframe {
+    width: 100%;
+    min-height: clamp(20rem, 38vw, 31rem);
+    flex: 1 0 auto;
+    border: 0;
+  }
+
+  .contact__map iframe:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .contact__channels {
+    grid-area: channels;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: white;
+  }
+
+  .contact__channel {
+    display: flex;
+    min-height: 4.75rem;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) clamp(1rem, 2.7vw, 1.5rem);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
     text-decoration: none;
+    transition: background-color var(--transition-fast);
   }
 
-  .external-note {
-    margin: var(--space-3) 0 0;
+  .contact__channel + .contact__channel {
+    border-block-start: 1px solid var(--color-border);
   }
 
-  @media (min-width: 48rem) {
-    .contact__grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  .contact__channel strong {
+    display: block;
+    color: var(--color-primary-deep);
+    font-size: var(--font-size-base);
+  }
+
+  .contact__channel:is(:hover, :focus-visible) {
+    background: var(--color-surface-soft);
+  }
+
+  .contact__channel:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .contact__external-icon {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--color-primary-alt);
+  }
+
+  @media (min-width: 54rem) {
+    .contact__layout {
+      grid-template-columns: minmax(17.5rem, 0.85fr) minmax(0, 1.85fr);
+      grid-template-rows: 1fr auto;
+      grid-template-areas: 'address map' 'channels map';
+      gap: var(--space-5);
+    }
+
+    .contact__address {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .contact__address .button {
+      margin-block-start: auto;
     }
   }
 </style>

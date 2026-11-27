@@ -1,0 +1,186 @@
+---
+import { Image } from 'astro:assets';
+import { ExternalLink } from '@lucide/astro';
+import studentCertificateIcon from '../assets/images/home/icono-certificado-alumno-regular.png';
+import debtCertificateIcon from '../assets/images/home/icono-certificado-deuda-cero.png';
+import paymentIcon from '../assets/images/home/icono-pagar-mensualidades.png';
+import portalLaptop from '../assets/images/home/portal-familias-portatil.webp';
+import { familyPortal } from '../data/family-portal';
+
+const serviceIcons = {
+  payment: paymentIcon,
+  'student-certificate': studentCertificateIcon,
+  'debt-certificate': debtCertificateIcon,
+};
+
+const [title, titleAccent] = familyPortal.title;
+---
+
+<section class="family-portal" id="portal-familias" aria-labelledby="portal-familias-title">
+  <div class="container">
+    <div class="family-portal__intro">
+      <div class="family-portal__copy">
+        <h2 id="portal-familias-title">{title} <span>{titleAccent}</span></h2>
+        <p>{familyPortal.description}</p>
+        <a class="button button--primary family-portal__cta" href={familyPortal.url} target="_blank" rel="noopener noreferrer">
+          {familyPortal.ctaLabel}
+          <ExternalLink size={19} aria-hidden="true" />
+          <span class="sr-only">(se abre en una pestaña nueva)</span>
+        </a>
+      </div>
+
+      <div class="family-portal__visual">
+        <Image
+          src={portalLaptop}
+          alt=""
+          widths={[420, 680, 960, 1320]}
+          sizes="(min-width: 85rem) 40rem, (min-width: 46rem) 48vw, (min-width: 38rem) 36rem, 92vw"
+          quality={86}
+          loading="lazy"
+        />
+      </div>
+    </div>
+
+    <ul class="family-portal__services" role="list" aria-label="Servicios disponibles en el portal">
+      {familyPortal.services.map((service) => (
+        <li>
+          <Image src={serviceIcons[service.icon]} alt="" class="family-portal__icon" loading="lazy" />
+          <div>
+            <h3>{service.title}</h3>
+            <p>{service.body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .family-portal {
+    padding-block: clamp(2.75rem, 5vw, 5rem);
+    color: var(--color-text);
+  }
+
+  .family-portal__intro {
+    display: grid;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .family-portal__copy h2 {
+    margin-block-end: var(--space-4);
+    color: var(--color-primary-deep);
+    font-size: clamp(1.8rem, 3.75vw, 3.25rem);
+    line-height: var(--line-height-tight);
+    text-wrap: initial;
+  }
+
+  .family-portal__copy h2 span {
+    display: block;
+  }
+
+  .family-portal__copy p {
+    max-inline-size: 46ch;
+    margin-block-end: var(--space-5);
+    font-size: var(--font-size-lg);
+  }
+
+  .family-portal__cta {
+    min-height: 3rem;
+    gap: var(--space-3);
+    border-radius: var(--radius-md);
+  }
+
+  .family-portal__cta:focus-visible {
+    outline-color: var(--color-primary-deep);
+  }
+
+  .family-portal__visual {
+    inline-size: min(100%, 36rem);
+    margin-inline: auto;
+    background: radial-gradient(ellipse closest-side, var(--color-surface-muted) 65%, transparent);
+  }
+
+  .family-portal__visual img {
+    width: 100%;
+  }
+
+  .family-portal__services {
+    display: grid;
+    padding: 0;
+    margin: clamp(1.75rem, 4vw, 3.5rem) 0 0;
+    border-block-start: 1px solid var(--color-border);
+    list-style: none;
+  }
+
+  .family-portal__services li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+  }
+
+  .family-portal__services li + li {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .family-portal__icon {
+    width: clamp(3.25rem, 4.75vw, 4.25rem);
+  }
+
+  .family-portal__services h3 {
+    margin-block-end: var(--space-1);
+    color: var(--color-primary-deep);
+    font-size: var(--font-size-lg);
+    text-wrap: pretty;
+  }
+
+  .family-portal__services p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 30rem) {
+    .family-portal__cta {
+      width: 100%;
+    }
+  }
+
+  @media (min-width: 46rem) {
+    .family-portal__intro {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: clamp(1.5rem, 3vw, 3rem);
+    }
+
+    .family-portal__visual {
+      inline-size: 100%;
+    }
+  }
+
+  @media (min-width: 54rem) {
+    .family-portal__services {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding-block-start: var(--space-5);
+    }
+
+    .family-portal__services li {
+      padding: 0 clamp(1rem, 2vw, 2rem);
+    }
+
+    .family-portal__services li:first-child {
+      padding-inline-start: 0;
+    }
+
+    .family-portal__services li:last-child {
+      padding-inline-end: 0;
+    }
+
+    .family-portal__services li + li {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--color-border);
+    }
+  }
+</style>

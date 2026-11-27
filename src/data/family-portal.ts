@@ -2,7 +2,7 @@ export const familyPortal = {
   url: 'https://portal.edupay.baselogic.cl/',
   shortLabel: 'Portal de pagos',
   ctaLabel: 'Ingresar al portal',
-  title: 'Pagos y certificados, en un solo lugar',
+  title: ['Pagos y certificados,', 'en un solo lugar'],
   description:
     'El portal oficial del Colegio Conquistadores permite a apoderados y familias realizar gestiones frecuentes de forma directa y segura.',
   services: [
