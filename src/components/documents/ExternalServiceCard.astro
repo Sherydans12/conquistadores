@@ -1,4 +1,5 @@
 ---
+import { ArrowUpRight, Landmark } from '@lucide/astro';
 import type { PublicDocument } from '../../lib/cms/types';
 import DocumentStatusBadge from './DocumentStatusBadge.astro';
 
@@ -23,9 +24,9 @@ const searchText = [
   data-year=""
   data-status={document.status}
 >
+  <span class="external-service__icon"><Landmark size={22} aria-hidden="true" /></span>
   <div>
-    <p class="external-service__eyebrow">Servicio oficial</p>
-    <h3>{document.title}</h3>
+    <h4>{document.title}</h4>
     <p>{document.description}</p>
   </div>
   <div class="external-service__action">
@@ -38,56 +39,71 @@ const searchText = [
     >
       Abrir portal de Mineduc
       <span class="sr-only"> (se abre fuera de este sitio)</span>
+      <ArrowUpRight size={15} aria-hidden="true" />
     </a>
-    <small>Se abrirá el portal oficial de Mineduc.</small>
   </div>
 </article>
 
 <style>
   .external-service {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: var(--space-5);
-    padding: clamp(1.4rem, 4vw, 2.4rem);
-    border: 1px solid rgb(232 185 77 / 0.55);
-    border-radius: var(--radius-md);
-    background: var(--color-primary-deep);
-    color: rgb(255 255 255 / 0.82);
+    gap: var(--space-3);
+    padding: clamp(1rem, 3vw, 1.6rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: #f1f4fa;
   }
 
-  .external-service__eyebrow {
-    margin-block-end: var(--space-2);
-    color: var(--color-accent);
-    font-size: var(--font-size-xs);
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  .external-service[hidden] {
+    display: none;
   }
 
-  h3 {
-    margin-block-end: var(--space-3);
-    color: var(--color-surface);
-    font-size: var(--font-size-xl);
+  .external-service__icon {
+    display: grid;
+    width: 2.45rem;
+    aspect-ratio: 1;
+    place-items: center;
+    align-self: start;
+    border-radius: 0.65rem;
+    background: #e2e9f7;
+    color: var(--color-primary-alt);
+  }
+
+  h4 {
+    margin: 0 0 0.35rem;
+    color: var(--color-primary-deep);
+    font-size: 1.05rem;
+    line-height: 1.28;
   }
 
   p:last-child {
     margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
   }
 
   .external-service__action {
+    grid-column: 2;
     display: flex;
     align-items: flex-start;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
-  small {
-    color: rgb(255 255 255 / 0.72);
+  .external-service__action a {
+    display: inline-flex;
+    font-size: var(--font-size-sm);
   }
 
   @media (min-width: 48rem) {
     .external-service {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .external-service__action {
+      grid-column: 3;
     }
   }
 </style>

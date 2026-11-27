@@ -1,4 +1,5 @@
 ---
+import { ArrowDownToLine, ArrowRight, ArrowUpRight, FileText } from '@lucide/astro';
 import type { PublicDocument } from '../../lib/cms/types';
 import { getDocumentActionPresentation } from '../../lib/cms/document-action';
 import DocumentStatusBadge from './DocumentStatusBadge.astro';
@@ -6,10 +7,14 @@ import DocumentStatusBadge from './DocumentStatusBadge.astro';
 interface Props {
   document: PublicDocument;
   preview?: boolean;
+  row?: boolean;
 }
 
-const { document, preview = false } = Astro.props;
+const { document, preview = false, row = false } = Astro.props;
+const compact = preview || row;
+const Heading = row ? 'h4' : 'h3';
 const action = getDocumentActionPresentation(document);
+const ActionIcon = action.download ? ArrowDownToLine : action.target ? ArrowUpRight : ArrowRight;
 const formatClass =
   document.fileType?.toLowerCase() === 'pdf'
     ? 'document-card--pdf'
@@ -30,77 +35,69 @@ const searchText = [
 ---
 
 <article
-  class:list={['document-card', formatClass, preview && 'document-card--preview']}
+  class:list={['document-card', formatClass, preview && 'document-card--preview', row && 'document-card--row']}
   data-document={preview ? undefined : ''}
   data-search={preview ? undefined : searchText}
   data-category={preview ? undefined : document.category}
   data-year={preview ? undefined : document.year?.toString() ?? ''}
   data-status={preview ? undefined : document.status}
 >
-  <div class="document-card__topline">
-    <span class="document-card__category">
-      {document.categoryLabel}
-    </span>
-    <div class="document-card__badges">
-      <span class="document-card__format">{document.fileType ?? 'Documento'}</span>
-      <DocumentStatusBadge status={document.status} />
-    </div>
-  </div>
+  {compact && <span class="document-card__icon"><FileText size={21} aria-hidden="true" /></span>}
+  <div class="document-card__main">
+    {!row && (
+      <div class="document-card__topline">
+        <span class="document-card__category">{document.categoryLabel}</span>
+        {!preview && (
+          <div class="document-card__badges">
+            <span class="document-card__format">{document.fileType ?? 'Documento'}</span>
+            <DocumentStatusBadge status={document.status} />
+          </div>
+        )}
+      </div>
+    )}
 
-  <h3>{document.title}</h3>
-  <p class="document-card__description">{document.description}</p>
+    <Heading class="document-card__title">{document.title}</Heading>
+    <p class="document-card__description">{document.description}</p>
 
-  <dl class="document-card__metadata">
-    {
-      document.year && (
-        <div>
-          <dt>Año</dt>
-          <dd>{document.year}</dd>
-        </div>
-      )
-    }
-    {
-      document.fileType && (
-        <div>
-          <dt>Formato</dt>
-          <dd>{document.fileType}</dd>
-        </div>
-      )
-    }
-    {
-      document.fileSize && (
-        <div>
-          <dt>Tamaño</dt>
-          <dd>{document.fileSize}</dd>
-        </div>
-      )
-    }
-  </dl>
+    {compact ? (
+      <div class="document-card__compact-meta">
+        <DocumentStatusBadge status={document.status} />
+        {document.fileType && <span>{document.fileType}</span>}
+        {document.year && <span>{document.year}</span>}
+        {document.fileSize && <span>{document.fileSize}</span>}
+      </div>
+    ) : (
+      <dl class="document-card__metadata">
+        {document.year && <div><dt>Año</dt><dd>{document.year}</dd></div>}
+        {document.fileType && <div><dt>Formato</dt><dd>{document.fileType}</dd></div>}
+        {document.fileSize && <div><dt>Tamaño</dt><dd>{document.fileSize}</dd></div>}
+      </dl>
+    )}
 
-  {
-    document.audience && document.audience.length > 0 && (
+    {document.audience && document.audience.length > 0 && (
       <p class="document-card__audience">
         <strong>Dirigido a:</strong> {document.audience.join(', ')}
       </p>
-    )
-  }
+    )}
+  </div>
 
-  <a
-    class="document-card__action"
-    href={document.href}
-    target={action.target}
-    rel={action.rel}
-    download={action.download}
-  >
-    {action.label}
-    {action.accessibleHint && <span class="sr-only">{action.accessibleHint}</span>}
-  </a>
-
-  {
-    document.external && !document.managedFile && (
+  <div class="document-card__footer">
+    <a
+      class="document-card__action"
+      href={document.href}
+      target={action.target}
+      rel={action.rel}
+      download={action.download}
+    >
+      {action.label}
+      {compact && <span class="sr-only"> · {document.title}</span>}
+      {action.accessibleHint && <span class="sr-only">{action.accessibleHint}</span>}
+      {compact && <ActionIcon size={16} aria-hidden="true" />}
+    </a>
+    {!compact && document.external && !document.managedFile && (
       <p class="document-card__external">Este enlace te lleva fuera del sitio del colegio.</p>
-    )
-  }
+    )}
+  </div>
 </article>
 
 <style>
@@ -130,13 +127,24 @@ const searchText = [
     border-block-start: 0.25rem solid var(--color-secondary);
   }
 
-  .document-card:hover {
+  .document-card[hidden] {
+    display: none;
+  }
+
+  .document-card:not(.document-card--row, .document-card--preview):hover {
     border-color: var(--color-primary-alt);
     transform: translateY(-2px);
   }
 
-  .document-card--preview {
-    border-block-start: 0.35rem solid var(--color-accent);
+  .document-card__main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .document-card__footer {
+    display: grid;
   }
 
   .document-card__topline {
@@ -179,7 +187,12 @@ const searchText = [
     text-transform: uppercase;
   }
 
-  h3 {
+  .document-card__title {
+    color: var(--color-primary-deep);
+    font-family: var(--font-family-display);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: var(--line-height-heading);
     margin-block-end: var(--space-3);
     font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.3rem);
   }
@@ -250,5 +263,146 @@ const searchText = [
     margin: var(--space-2) 0 0;
     color: var(--color-text-muted);
     font-size: 0.7rem;
+  }
+
+  .document-card:is(.document-card--preview, .document-card--row) {
+    min-height: 0;
+  }
+
+  .document-card--preview {
+    padding: clamp(0.9rem, 2vw, 1.25rem);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: #f1f4fa;
+  }
+
+  .document-card--row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.65rem 0.8rem;
+    padding: 0.9rem 0;
+    border: 0;
+    border-block-start: 1px solid var(--color-border);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .document-card--row:last-child {
+    padding-block-end: 0;
+  }
+
+  .document-card__icon {
+    display: grid;
+    width: 2.45rem;
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 0.65rem;
+    background: #eaf0f9;
+    color: var(--color-primary-alt);
+  }
+
+  .document-card--preview .document-card__icon,
+  .document-card--row.document-card--docx .document-card__icon {
+    background: #faedc5;
+    color: var(--color-primary-deep);
+  }
+
+  .document-card--preview .document-card__icon {
+    margin-block-end: 0.75rem;
+  }
+
+  .document-card--preview .document-card__topline {
+    margin-block-end: 0.45rem;
+  }
+
+  .document-card:is(.document-card--preview, .document-card--row) .document-card__title {
+    margin: 0 0 0.35rem;
+    font-size: 1.03rem;
+    line-height: 1.28;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .document-card:is(.document-card--preview, .document-card--row) .document-card__description {
+    margin-block-end: 0.45rem;
+    line-height: 1.5;
+  }
+
+  .document-card__compact-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.55rem;
+    margin-block-start: auto;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+  }
+
+  .document-card:is(.document-card--preview, .document-card--row) .document-card__audience {
+    margin: 0.4rem 0 0;
+  }
+
+  .document-card--preview .document-card__footer {
+    margin-block-start: 0.65rem;
+  }
+
+  .document-card--row .document-card__footer {
+    grid-column: 2;
+    align-self: center;
+  }
+
+  :is(.document-card--preview, .document-card--row) .document-card__action {
+    justify-self: start;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    text-align: start;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .document-card--row .document-card__action {
+    border-color: var(--color-border);
+    background: #fff;
+  }
+
+  .document-card:is(.document-card--preview, .document-card--row) .document-card__action:is(:hover, :focus-visible) {
+    border-color: #c1cee4;
+    background: #e4ebf8;
+    color: var(--color-primary-deep);
+  }
+
+  .document-card__action :global(svg) {
+    flex: none;
+  }
+
+  @media (max-width: 24rem) {
+    .document-card--row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .document-card--row .document-card__icon {
+      display: none;
+    }
+
+    .document-card--row .document-card__footer {
+      grid-column: 1;
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .document-card--row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-3);
+      align-items: center;
+    }
+
+    .document-card--row .document-card__footer {
+      grid-column: 3;
+      max-width: 12rem;
+    }
   }
 </style>

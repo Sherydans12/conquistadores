@@ -10,7 +10,7 @@ const { categories, years } = Astro.props;
 ---
 
 <fieldset class="filters" disabled data-document-filter-fields>
-  <legend>Filtrar documentos</legend>
+  <legend class="sr-only">Filtrar documentos</legend>
   <div class="filters__grid">
     <label>
       <span>Categoría</span>
@@ -27,7 +27,7 @@ const { categories, years } = Astro.props;
     <label>
       <span>Año</span>
       <select name="year" data-filter-year>
-        <option value="">Todos los años</option>
+        <option value="">Todos</option>
         {years.map((year) => <option value={year}>{year}</option>)}
       </select>
     </label>
@@ -35,7 +35,7 @@ const { categories, years } = Astro.props;
     <label>
       <span>Vigencia</span>
       <select name="status" data-filter-status>
-        <option value="">Todos los estados</option>
+        <option value="">Todas</option>
         <option value="current">Vigente</option>
         <option value="historical">Histórico</option>
         <option value="external">Externo</option>
@@ -46,44 +46,44 @@ const { categories, years } = Astro.props;
 
 <style>
   .filters {
+    min-inline-size: 0;
     padding: 0;
     margin: 0;
     border: 0;
   }
 
-  legend {
-    margin-block-end: var(--space-3);
-    color: var(--color-primary-deep);
-    font-size: var(--font-size-sm);
-    font-weight: 900;
-  }
-
   .filters__grid {
     display: grid;
-    gap: var(--space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem var(--space-3);
+  }
+
+  label:first-child {
+    grid-column: 1 / -1;
   }
 
   label {
     display: grid;
-    gap: var(--space-2);
+    gap: 0.35rem;
     min-width: 0;
   }
 
   label span {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-xs);
+    color: var(--color-primary-deep);
+    font-size: var(--font-size-sm);
     font-weight: 800;
   }
 
   select {
     width: 100%;
     min-height: 3rem;
-    padding: 0.62rem 2.4rem 0.62rem 0.85rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #aeb9ce;
+    border-radius: 0.6rem;
     background: var(--color-surface);
     color: var(--color-text);
     cursor: pointer;
+    font-size: var(--font-size-sm);
   }
 
   select:disabled {
@@ -94,6 +94,10 @@ const { categories, years } = Astro.props;
   @media (min-width: 40rem) {
     .filters__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    label:first-child {
+      grid-column: auto;
     }
   }
 </style>

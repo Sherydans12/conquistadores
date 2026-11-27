@@ -8,6 +8,7 @@ interface Props {
   description?: string;
   documents: PublicDocument[];
   archive?: boolean;
+  rows?: boolean;
   emptyMessage?: string;
 }
 
@@ -17,25 +18,27 @@ const {
   description,
   documents,
   archive = false,
+  rows = false,
   emptyMessage,
 } = Astro.props;
+const Heading = rows ? 'h3' : 'h2';
 ---
 
 <section
-  class:list={['document-group', archive && 'document-group--archive']}
+  class:list={['document-group', archive && 'document-group--archive', rows && 'document-group--rows']}
   id={id}
   aria-labelledby={`${id}-title`}
   data-document-section={documents.length > 0 ? '' : undefined}
   data-empty-document-section={documents.length === 0 ? '' : undefined}
 >
   <div class="document-group__heading">
-    <h2 id={`${id}-title`}>{title}</h2>
+    <Heading class="document-group__title" id={`${id}-title`}>{title}</Heading>
     {description && <p>{description}</p>}
   </div>
   {
     documents.length > 0 ? (
       <div class="document-grid">
-        {documents.map((document) => <DocumentCard document={document} />)}
+        {documents.map((document) => <DocumentCard document={document} row={rows} />)}
       </div>
     ) : (
       emptyMessage && (
@@ -63,7 +66,7 @@ const {
     margin-block-end: var(--space-5);
   }
 
-  .document-group__heading h2 {
+  .document-group__title {
     margin-block-end: var(--space-2);
     font-size: var(--font-size-xl);
   }
@@ -98,14 +101,59 @@ const {
     background: var(--color-surface-soft);
   }
 
+  .document-group--rows {
+    scroll-margin-top: 0;
+    padding: clamp(1rem, 2.5vw, 1.6rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: #fff;
+  }
+
+  .document-group--rows + .document-group--rows {
+    padding-block-start: clamp(1rem, 2.5vw, 1.6rem);
+    margin-block-start: 0;
+  }
+
+  .document-group--rows.document-group--archive {
+    background: #f7f8fc;
+  }
+
+  .document-group--rows:target {
+    border-color: var(--color-primary-alt);
+  }
+
+  .document-group--rows .document-group__heading {
+    margin-block-end: var(--space-3);
+  }
+
+  .document-group--rows .document-group__title {
+    margin-block-end: 0.3rem;
+  }
+
+  .document-group--rows .document-group__heading p {
+    font-size: var(--font-size-sm);
+  }
+
+  .document-group--rows .document-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .document-group--rows .document-group__empty {
+    padding: var(--space-4);
+    border-style: solid;
+    background: #f7f8fc;
+    font-size: var(--font-size-sm);
+  }
+
   @media (min-width: 44rem) {
-    .document-grid {
+    .document-group:not(.document-group--rows) .document-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (min-width: 68rem) {
-    .document-grid {
+    .document-group:not(.document-group--rows) .document-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

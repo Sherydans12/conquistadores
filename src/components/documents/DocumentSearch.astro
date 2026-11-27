@@ -1,4 +1,5 @@
 ---
+import { RotateCcw, Search } from '@lucide/astro';
 import DocumentFilters from './DocumentFilters.astro';
 import type { DocumentCategory } from '../../lib/cms/types';
 
@@ -20,16 +21,18 @@ const { total, categories, years } = Astro.props;
 >
   <div class="document-search__input">
     <label for="document-query">Buscar documentos</label>
-    <input
-      id="document-query"
-      name="q"
-      type="search"
-      placeholder="Ej.: 3° básico, plan lector o convivencia"
-      autocomplete="off"
-      disabled
-      data-filter-query
-    />
-    <p>Busca por título, descripción, categoría, palabras clave, curso o año.</p>
+    <div class="document-search__control">
+      <Search size={19} aria-hidden="true" />
+      <input
+        id="document-query"
+        name="q"
+        type="search"
+        placeholder="Ej.: plan lector, 3° básico"
+        autocomplete="off"
+        disabled
+        data-filter-query
+      />
+    </div>
   </div>
 
   <DocumentFilters categories={categories} years={years} />
@@ -38,7 +41,9 @@ const { total, categories, years } = Astro.props;
     <p aria-live="polite" aria-atomic="true" data-result-count>
       {total} documentos disponibles
     </p>
-    <button type="reset" disabled data-clear-filters>Limpiar filtros</button>
+    <button type="reset" disabled data-clear-filters>
+      <RotateCcw size={15} aria-hidden="true" /> Limpiar filtros
+    </button>
   </div>
 
   <noscript>
@@ -79,6 +84,13 @@ const { total, categories, years } = Astro.props;
       document.querySelector<HTMLElement>('[data-featured-section]');
     const reviewNotice =
       document.querySelector<HTMLElement>('[data-review-notice]');
+    const jumpNav = document.querySelector<HTMLElement>('[data-document-jump]');
+    const jumpLinks = Array.from(
+      jumpNav?.querySelectorAll<HTMLElement>('[data-document-jump-target]') ?? [],
+    ).map((item) => ({
+      item,
+      section: document.getElementById(item.dataset.documentJumpTarget ?? ''),
+    }));
     const documents = Array.from(
       document.querySelectorAll<HTMLElement>('[data-document]'),
     );
@@ -171,12 +183,17 @@ const { total, categories, years } = Astro.props;
       if (documentGroups) {
         documentGroups.hidden = visibleCount === 0 && !showReviewNotice;
       }
+      jumpLinks.forEach(({ item, section }) => {
+        item.hidden = !section || section.hidden;
+      });
+      if (jumpNav) jumpNav.hidden = jumpLinks.every(({ item }) => item.hidden);
 
       if (resultCount) {
-        resultCount.textContent =
-          visibleCount === 1
+        resultCount.textContent = filtersActive
+          ? visibleCount === 1
             ? '1 documento encontrado'
-            : `${visibleCount} documentos encontrados`;
+            : `${visibleCount} documentos encontrados`
+          : `${visibleCount} documentos disponibles`;
       }
 
       clearButton?.toggleAttribute('disabled', !filtersActive);
@@ -213,36 +230,54 @@ const { total, categories, years } = Astro.props;
       statusSelect.value = initialStatus;
     }
 
-    applyFilters();
+    applyFilters(false);
   }
 </script>
 
 <style>
   .document-search {
     display: grid;
-    gap: var(--space-5);
+    gap: 0.85rem var(--space-5);
     margin: 0;
   }
 
   .document-search__input {
     display: grid;
-    gap: var(--space-2);
+    gap: 0.35rem;
   }
 
   .document-search__input label {
     color: var(--color-primary-deep);
-    font-size: var(--font-size-lg);
+    font-size: var(--font-size-sm);
     font-weight: 900;
+  }
+
+  .document-search__control {
+    position: relative;
+  }
+
+  .document-search__control :global(svg) {
+    position: absolute;
+    inset-inline-start: 0.9rem;
+    inset-block-start: 50%;
+    color: var(--color-primary-alt);
+    pointer-events: none;
+    transform: translateY(-50%);
   }
 
   .document-search__input input {
     width: 100%;
-    min-height: 3.25rem;
-    padding: 0.72rem 0.95rem;
-    border: 2px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-soft);
+    min-height: 3rem;
+    padding: 0.58rem 0.85rem 0.58rem 2.6rem;
+    border: 1px solid #aeb9ce;
+    border-radius: 0.6rem;
+    background: #f6f8fc;
     color: var(--color-text);
+  }
+
+  .document-search__input input::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
   }
 
   .document-search__input input:focus {
@@ -250,7 +285,6 @@ const { total, categories, years } = Astro.props;
     background: var(--color-surface);
   }
 
-  .document-search__input p,
   .document-search__summary p {
     margin: 0;
     color: var(--color-text-muted);
@@ -262,8 +296,8 @@ const { total, categories, years } = Astro.props;
     align-items: center;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--space-3);
-    padding-block-start: var(--space-4);
+    gap: 0 var(--space-3);
+    padding-block-start: 0.3rem;
     border-block-start: 1px solid var(--color-border);
   }
 
@@ -274,25 +308,28 @@ const { total, categories, years } = Astro.props;
   }
 
   .document-search__summary button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
     min-height: 2.75rem;
-    padding: 0.55rem 0.9rem;
-    border: 1px solid var(--color-primary);
-    border-radius: var(--radius-sm);
+    padding: 0.45rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
     background: transparent;
     color: var(--color-primary);
     cursor: pointer;
     font-size: var(--font-size-sm);
-    font-weight: 900;
+    font-weight: 750;
+    transition: background-color var(--transition-fast);
   }
 
   .document-search__summary button:hover:not(:disabled) {
-    background: var(--color-primary);
-    color: var(--color-surface);
+    background: var(--color-surface-muted);
   }
 
   .document-search__summary button:disabled {
-    cursor: not-allowed;
-    opacity: 0.48;
+    cursor: default;
+    color: var(--color-text-muted);
   }
 
   .document-search__noscript {

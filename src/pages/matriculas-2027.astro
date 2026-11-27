@@ -1,9 +1,7 @@
 ---
+import { ArrowDown, ArrowRight, ArrowUpRight, ClipboardList, FolderOpen, MapPin, Phone } from '@lucide/astro';
 import familyDayImage from '../assets/images/activities/dia-de-la-familia-2025.webp';
-import Callout from '../components/Callout.astro';
 import DocumentList from '../components/documents/DocumentList.astro';
-import EnrollmentCard from '../components/EnrollmentCard.astro';
-import FamilyPortalSection from '../components/FamilyPortalSection.astro';
 import PageLayout from '../layouts/PageLayout.astro';
 import { enrollment } from '../data/enrollment';
 import { site } from '../data/site';
@@ -15,360 +13,497 @@ import {
 
 const catalog = await loadDocumentCatalog();
 const enrollmentDocuments2027 = getEnrollmentDocuments2027(catalog);
+const documentCatalogHref = '/documentos/#matriculas-admision-2027';
+const contactHref = '#contacto-matriculas';
+const resources = enrollment.accesses.filter(({ href }) => href !== documentCatalogHref && href !== contactHref);
+const shortcuts = [
+  { href: '#orientacion', label: 'Orientación', icon: ClipboardList },
+  { href: '#documentos-matriculas-2027', label: 'Documentos', icon: FolderOpen },
+  { href: contactHref, label: 'Contacto', icon: Phone },
+];
 ---
 
 <PageLayout
   title="Matrículas 2027"
-  description="Guía de Matrículas 2027 del Colegio Conquistadores: pasos generales, trámites y pagos en línea, documentos y contacto."
+  description="Consulta los pasos de admisión y matrícula, los documentos disponibles y cómo contactar al Colegio Conquistadores."
   canonicalPath="/matriculas-2027/"
-  eyebrow="Admisión 2027"
   heroImage={familyDayImage}
   heroAlt="Estudiantes y familias compartiendo durante una actividad del colegio"
+  heroVariant="enrollment"
   breadcrumbs={[
     { label: 'Inicio', href: '/' },
     { label: 'Matrículas 2027' },
   ]}
 >
-  <section class="page-section page-section--surface" aria-labelledby="orientacion-title">
-    <div class="container enrollment-intro">
-      <div>
-        <p class="page-section__eyebrow">Orientación general</p>
-        <h2 id="orientacion-title">Antes de comenzar</h2>
-        <p>{enrollment.introduction}</p>
-      </div>
-      <aside>
-        <p class="enrollment-intro__label">Para familias y apoderados</p>
-        <p>{enrollment.audience}</p>
-        <nav class="enrollment-intro__actions" aria-label="Accesos rápidos de Matrículas 2027">
-          <a class="button button--primary" href="#documentos-matriculas-2027">Ver documentos</a>
-          <a class="button enrollment-intro__contact" href="#contacto-matriculas">Contactar al colegio</a>
-        </nav>
-      </aside>
-    </div>
-  </section>
-
-  <FamilyPortalSection id="tramites-y-pagos" />
-
-  <section class="page-section page-section--surface" aria-labelledby="proceso-title">
-    <div class="container">
-      <div class="page-section__intro">
-        <p class="page-section__eyebrow">Proceso general</p>
-        <h2 id="proceso-title">Tres pasos para orientarte</h2>
-        <p>
-          Usa esta guía para conocer el proceso y confirmar los detalles con el
-          colegio.
-        </p>
-      </div>
-      <ol class="steps">
-        {
-          enrollment.steps.map((step) => (
+  <div class="enrollment-flow">
+    <div class="container enrollment-flow__inner">
+      <nav class="enrollment-shortcuts" aria-label="Accesos rápidos de Matrículas 2027">
+        <ul>
+          {shortcuts.map(({ href, label, icon: Icon }) => (
             <li>
-              <span aria-hidden="true">{step.number}</span>
+              <a href={href}>
+                <span class="enrollment-shortcuts__icon"><Icon size={22} aria-hidden="true" /></span>
+                <span>{label}</span>
+                <ArrowDown class="enrollment-shortcuts__arrow" size={17} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <section class="enrollment-guide" id="orientacion" aria-labelledby="orientacion-title" tabindex="-1">
+        <div class="enrollment-heading">
+          <h2 id="orientacion-title">Antes de comenzar</h2>
+          <p>Esta guía reúne los pasos generales de admisión y matrícula para familias y apoderados. Confirma con el colegio los detalles que correspondan a tu caso.</p>
+        </div>
+        <ol class="enrollment-steps">
+          {enrollment.steps.map((step) => (
+            <li>
+              <span class="enrollment-steps__number" aria-hidden="true">{step.number}</span>
               <div>
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>
               </div>
             </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
+          ))}
+        </ol>
+      </section>
 
-  <div class="page-section enrollment-documents">
-    <div class="container">
-      <DocumentList
-        id="documentos-matriculas-2027"
-        title="Documentos de Matrículas 2027"
-        description="Abre los PDF para leerlos y descarga los formularios Word (DOCX) para completarlos y entregarlos según las indicaciones del colegio."
-        documents={enrollmentDocuments2027}
-        emptyMessage={ENROLLMENT_DOCUMENTS_EMPTY_MESSAGE}
-      />
-
-      <div class="page-section__intro enrollment-documents__more">
-        <h2>Otros accesos documentales</h2>
-        <p>
-          Consulta reglamentos, planes de lectura e información institucional en
-          el Centro de documentos.
-        </p>
-      </div>
-      <div class="access-grid">
-        {
-          enrollment.accesses.map((access) => (
-            <EnrollmentCard
-              title={access.title}
-              description={access.description}
-              href={access.href}
+      <section class="enrollment-documents" aria-labelledby="enrollment-documents-title">
+        <div class="enrollment-heading">
+          <h2 id="enrollment-documents-title">Documentos y recursos</h2>
+        </div>
+        <div class="enrollment-documents__layout">
+          <div class="enrollment-documents__files">
+            <DocumentList
+              id="documentos-matriculas-2027"
+              title="Documentos de Matrículas 2027"
+              description={enrollmentDocuments2027.length > 0
+                ? 'Abre los PDF para leerlos y descarga los formularios Word (DOCX) para completarlos y entregarlos según las indicaciones del colegio.'
+                : undefined}
+              documents={enrollmentDocuments2027}
+              emptyMessage={ENROLLMENT_DOCUMENTS_EMPTY_MESSAGE}
+              rows
             />
-          ))
-        }
-      </div>
-    </div>
-  </div>
+            <a class="enrollment-documents__catalog" href={documentCatalogHref}>
+              Ver esta sección en el Centro de documentos <ArrowRight size={17} aria-hidden="true" />
+            </a>
+          </div>
 
-  <section class="page-section contact-enrollment" id="contacto-matriculas" aria-labelledby="contacto-title">
-    <div class="container contact-enrollment__grid">
-      <div class="contact-enrollment__copy">
-        <p class="page-section__eyebrow">Contacto del colegio</p>
-        <h2 id="contacto-title">Confirma directamente tu proceso</h2>
-        <p>
-          Para conocer requisitos, fechas o disponibilidad aplicable a tu caso,
-          comunícate con el establecimiento.
-        </p>
-      </div>
-      <address>
-        <div>
-          <span>Teléfono</span>
-          <a class="contact-enrollment__phone" href={site.phone.href}>{site.phone.display}</a>
+          <nav class="enrollment-resources" aria-labelledby="enrollment-resources-title">
+            <h3 id="enrollment-resources-title">Otros documentos del colegio</h3>
+            <ul>
+              {resources.map(({ href, title, description }) => (
+                <li>
+                  <a href={href}>
+                    <span><strong>{title}</strong><span>{description}</span></span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
-        <div>
-          <span>Dirección</span>
-          <p>{site.address.display}</p>
+      </section>
+
+      <section class="enrollment-contact" id="contacto-matriculas" aria-labelledby="contacto-title" tabindex="-1">
+        <div class="enrollment-contact__copy">
+          <h2 id="contacto-title">Confirma tu proceso con el colegio</h2>
+          <p>Comunícate con el colegio para confirmar los requisitos, las fechas y la disponibilidad de cupos antes de iniciar el trámite.</p>
         </div>
-        <div class="contact-enrollment__actions">
-          <a class="button button--primary" href={site.phone.href}>
-            Llamar al colegio
+        <address>
+          <a class="enrollment-contact__phone" href={site.phone.href}>
+            <Phone size={19} aria-hidden="true" />
+            <span><span>Llamar al colegio</span><strong>{site.phone.display}</strong></span>
           </a>
           <a
-            class="button contact-enrollment__map"
+            class="enrollment-contact__map"
             href={site.address.mapsUrl}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Abrir Google Maps
+            <MapPin size={19} aria-hidden="true" />
+            <span><span>Abrir Google Maps</span><strong>{site.address.display}</strong></span>
+            <ArrowUpRight size={16} aria-hidden="true" />
             <span class="sr-only"> (se abre en otra pestaña)</span>
           </a>
-        </div>
-      </address>
+        </address>
+      </section>
     </div>
-  </section>
-
-  <Callout
-    slot="cta"
-    eyebrow="Importante"
-    title="Confirma la información antes de realizar tu trámite"
-    variant="accent"
-  >
-    <p>
-      ¿Tienes dudas sobre los requisitos, las fechas o los cupos? Contacta al
-      colegio antes de iniciar el trámite.
-    </p>
-    <div slot="actions">
-      <a class="button button--primary" href={site.phone.href}>Llamar al colegio</a>
-      <a class="button button--secondary" href="/documentos/">Ir a Documentos</a>
-    </div>
-  </Callout>
+  </div>
 </PageLayout>
 
 <style>
-  .enrollment-intro,
-  .contact-enrollment__grid {
+  :global(.page-content):has(> .enrollment-flow) {
+    overflow-clip-margin: 2rem;
+  }
+
+  .enrollment-flow {
+    background:
+      radial-gradient(ellipse at 100% 7%, rgb(230 184 63 / 0.16), transparent 38rem),
+      radial-gradient(ellipse at 0 74%, rgb(45 75 130 / 0.08), transparent 38rem),
+      linear-gradient(180deg, #f3f6fc, var(--color-surface) 45%, #f3f5fa);
+  }
+
+  .enrollment-flow__inner {
+    display: flow-root;
+    padding-block-end: clamp(2.75rem, 6vw, 5.25rem);
+  }
+
+  .enrollment-shortcuts {
+    position: relative;
+    margin-block-start: -1.75rem;
+    padding: clamp(0.5rem, 1.8vw, 1.1rem);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+  }
+
+  .enrollment-shortcuts ul {
     display: grid;
-    gap: var(--space-7);
-  }
-
-  .enrollment-intro > div h2,
-  .contact-enrollment h2 {
-    margin-block-end: var(--space-3);
-    font-size: var(--font-size-2xl);
-  }
-
-  .enrollment-intro > div > p:last-child,
-  .contact-enrollment__copy > p:last-child {
-    max-width: 46rem;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-lg);
-  }
-
-  .enrollment-intro aside {
-    padding: var(--space-5);
-    border-block-start: 0.4rem solid var(--color-accent);
-    border-radius: var(--radius-md);
-    background: var(--color-primary-deep);
-    color: rgb(255 255 255 / 0.84);
-  }
-
-  .enrollment-intro__label {
-    margin-block-end: var(--space-2);
-    color: var(--color-accent);
-    font-size: var(--font-size-xs);
-    font-weight: 900;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .enrollment-intro aside > p:nth-of-type(2) {
-    margin-block-end: 0;
-  }
-
-  .enrollment-intro__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block-start: var(--space-5);
-  }
-
-  .enrollment-intro__actions .button {
-    flex: 1 1 10rem;
-  }
-
-  .enrollment-intro__contact {
-    border-color: rgb(255 255 255 / 0.55);
-    color: var(--color-surface);
-  }
-
-  .enrollment-intro__contact:hover {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
-  }
-
-  .steps {
-    display: grid;
-    gap: var(--space-4);
-    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
     margin: 0;
+    padding: 0;
     list-style: none;
   }
 
-  .steps li {
-    min-width: 0;
-    display: flex;
-    gap: var(--space-4);
-    padding-block: var(--space-5);
-    border-block-start: 1px solid var(--color-border);
+  .enrollment-shortcuts li + li {
+    border-inline-start: 1px solid var(--color-border);
   }
 
-  .steps li > span {
+  .enrollment-shortcuts a {
+    display: grid;
+    min-height: 4.75rem;
+    align-content: center;
+    justify-items: center;
+    gap: 0.35rem;
+    padding: 0.42rem 0.18rem;
+    border-radius: 0.65rem;
+    color: var(--color-primary-deep);
+    font-size: clamp(0.77rem, 0.73rem + 0.3vw, 1rem);
+    font-weight: 800;
+    line-height: 1.25;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .enrollment-shortcuts a:is(:hover, :focus-visible) {
+    background: var(--color-surface-soft);
+  }
+
+  .enrollment-shortcuts__icon {
+    display: grid;
+    width: clamp(2.25rem, 5vw, 3rem);
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 0.65rem;
+    background: #f6ebc7;
+    color: var(--color-primary-deep);
+  }
+
+  .enrollment-shortcuts a .enrollment-shortcuts__arrow {
+    display: none;
     color: var(--color-primary-alt);
-    font-size: var(--font-size-sm);
-    font-weight: 900;
   }
 
-  .steps h3 {
-    margin-block-end: var(--space-2);
-    font-size: var(--font-size-xl);
+  .enrollment-guide,
+  .enrollment-documents,
+  .enrollment-contact {
+    margin-block-start: clamp(2.75rem, 6vw, 5.5rem);
   }
 
-  .steps p {
+  .enrollment-heading {
+    max-width: 64ch;
+    margin-block-end: clamp(1.15rem, 3vw, 2rem);
+  }
+
+  .enrollment-heading h2 {
+    margin-block-end: 0.65rem;
+    font-size: clamp(1.7rem, 1.22rem + 1.9vw, 2.85rem);
+  }
+
+  .enrollment-heading h2::after {
+    display: block;
+    width: 2.7rem;
+    height: 0.22rem;
+    margin-block-start: 0.55rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+    content: '';
+  }
+
+  .enrollment-heading p {
     margin: 0;
     color: var(--color-text-muted);
   }
 
-  .access-grid {
+  .enrollment-steps {
+    --step-gap: clamp(1.45rem, 3vw, 2.5rem);
+    --step-number-size: 2.85rem;
     display: grid;
-    gap: var(--space-4);
+    gap: var(--step-gap);
+    margin: 0;
+    padding: clamp(1rem, 3.6vw, 2.4rem);
+    list-style: none;
+    border-radius: var(--radius-lg);
+    background: #fff;
+    box-shadow: var(--shadow-sm);
   }
 
-  .enrollment-documents {
-    background: var(--color-surface);
-  }
-
-  .enrollment-documents__more {
-    padding-block-start: var(--space-7);
-    margin-block-start: var(--space-7);
-    border-block-start: 1px solid var(--color-border);
-  }
-
-  .contact-enrollment {
-    scroll-margin-top: calc(var(--header-height-desktop) + var(--space-5));
-    background: var(--color-primary-deep);
-    color: var(--color-surface);
-  }
-
-  .contact-enrollment h2 {
-    color: var(--color-surface);
-  }
-
-  .contact-enrollment .page-section__eyebrow {
-    color: var(--color-accent);
-  }
-
-  .contact-enrollment__grid > div > p:last-child {
-    color: rgb(255 255 255 / 0.78);
-  }
-
-  address {
+  .enrollment-steps li {
+    position: relative;
     display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5);
-    border: 1px solid rgb(255 255 255 / 0.72);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    box-shadow: 0 1.25rem 3rem rgb(5 16 46 / 0.18);
-    color: var(--color-text);
-    font-style: normal;
+    grid-template-columns: var(--step-number-size) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.8rem;
   }
 
-  address > div > span,
-  address > div > p,
-  address > div > a:not(.button) {
-    display: block;
+  .enrollment-steps li:not(:last-child)::before {
+    position: absolute;
+    inset-block: 0 calc(-1 * var(--step-gap));
+    inset-inline-start: calc(var(--step-number-size) / 2);
+    width: 1px;
+    background: #dbc77e;
+    content: '';
   }
 
-  address > div > span {
-    margin-block-end: var(--space-1);
-    color: var(--color-primary-alt);
-    font-size: var(--font-size-xs);
-    font-weight: 900;
-    text-transform: uppercase;
-  }
-
-  address > div > a:not(.button) {
+  .enrollment-steps__number {
+    position: relative;
+    display: grid;
+    width: var(--step-number-size);
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 50%;
+    background: #f8edca;
     color: var(--color-primary-deep);
-    font-size: var(--font-size-lg);
-    font-weight: 900;
+    font-size: 0.95rem;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .enrollment-steps h3 {
+    margin: 0.22rem 0 0.35rem;
+    font-size: clamp(1.04rem, 0.92rem + 0.45vw, 1.25rem);
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+
+  .enrollment-steps p {
+    max-width: 44ch;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .enrollment-documents__layout {
+    display: grid;
+    align-items: start;
+    gap: clamp(1.3rem, 3vw, 2rem);
+  }
+
+  .enrollment-documents__files {
+    min-width: 0;
+  }
+
+  .enrollment-documents__catalog {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.46rem;
+    margin-block-start: 0.45rem;
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 800;
+    text-underline-offset: 0.22em;
+  }
+
+  .enrollment-resources {
+    padding: clamp(1rem, 2.5vw, 1.6rem);
+    border-radius: var(--radius-lg);
+    background: #eaf0fa;
+  }
+
+  .enrollment-resources h3 {
+    margin: 0 0 0.48rem;
+    font-size: 1.14rem;
+  }
+
+  .enrollment-resources ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .enrollment-resources li + li {
+    border-block-start: 1px solid #cfd9e9;
+  }
+
+  .enrollment-resources a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.65rem;
+    padding-block: 0.64rem;
+    color: var(--color-primary-deep);
+    font-size: var(--font-size-sm);
+    line-height: 1.48;
     text-decoration: none;
   }
 
-  address > div > a:not(.button):hover {
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-
-  address p {
-    margin: 0;
+  .enrollment-resources a span span {
+    display: block;
+    margin-block-start: 0.1rem;
     color: var(--color-text-muted);
   }
 
-  .contact-enrollment__actions {
+  .enrollment-resources a:is(:hover, :focus-visible) strong {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .enrollment-resources a :global(svg) {
+    color: var(--color-primary-alt);
+  }
+
+  .enrollment-contact {
     display: grid;
-    gap: var(--space-3);
-    padding-block-start: var(--space-2);
-  }
-
-  .contact-enrollment__actions .button {
-    width: 100%;
-  }
-
-  .contact-enrollment__map {
-    border-color: var(--color-primary-alt);
-    background: var(--color-surface-soft);
-    color: var(--color-primary-deep);
-  }
-
-  .contact-enrollment__map:hover {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
+    align-items: center;
+    gap: clamp(1.4rem, 5vw, 4.5rem);
+    padding: clamp(1.35rem, 4.5vw, 3.7rem);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(ellipse 86% 136% at 100% 110%, rgb(67 108 186 / 0.52), transparent 85%),
+      linear-gradient(115deg, var(--color-primary-deep), var(--color-primary));
+    box-shadow: var(--shadow-md);
     color: var(--color-surface);
   }
 
-  @media (min-width: 48rem) {
-    .enrollment-intro,
-    .contact-enrollment__grid {
-      grid-template-columns: 1.25fr 0.75fr;
-      align-items: center;
+  .enrollment-contact h2 {
+    max-width: 22ch;
+    margin-block-end: 0.7rem;
+    color: inherit;
+    font-size: clamp(1.55rem, 1.04rem + 2vw, 2.7rem);
+  }
+
+  .enrollment-contact p {
+    max-width: 50ch;
+    margin: 0;
+    color: rgb(255 254 250 / 0.87);
+  }
+
+  .enrollment-contact address {
+    display: grid;
+    gap: 0.65rem;
+    font-style: normal;
+  }
+
+  .enrollment-contact address a {
+    display: flex;
+    min-height: 3.7rem;
+    align-items: center;
+    gap: 0.72rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .enrollment-contact address a > span:not(.sr-only) {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .enrollment-contact address a > span > span {
+    font-size: var(--font-size-xs);
+  }
+
+  .enrollment-contact__phone {
+    background: var(--color-accent);
+    color: var(--color-primary-deep);
+  }
+
+  .enrollment-contact__phone:is(:hover, :focus-visible) {
+    background: #f1ce70;
+  }
+
+  .enrollment-contact address .enrollment-contact__map {
+    border-color: rgb(255 254 250 / 0.4);
+    color: var(--color-surface);
+  }
+
+  .enrollment-contact__map:is(:hover, :focus-visible) {
+    background: rgb(255 254 250 / 0.12);
+  }
+
+  @media (min-width: 40rem) {
+    .enrollment-shortcuts ul {
+      gap: 0.65rem;
     }
 
-    .steps,
-    .access-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .enrollment-shortcuts a {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      justify-items: start;
+      gap: clamp(0.65rem, 2vw, 1.1rem);
+      padding: 0.55rem clamp(0.6rem, 2vw, 1.45rem);
+    }
+
+    .enrollment-shortcuts a .enrollment-shortcuts__arrow {
+      display: block;
+      justify-self: end;
     }
   }
 
-  @media (max-width: 32rem) {
-    .contact-enrollment__actions .button,
-    .enrollment-intro__actions .button {
-      width: 100%;
+  @media (min-width: 52rem) {
+    .enrollment-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .enrollment-steps li {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--step-number-size) auto;
+    }
+
+    .enrollment-steps li:not(:last-child)::before {
+      inset-block: calc(var(--step-number-size) / 2) auto;
+      inset-inline: 0 calc(-1 * var(--step-gap));
+      width: auto;
+      height: 1px;
+    }
+
+    .enrollment-documents__layout {
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+
+    .enrollment-contact {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .enrollment-shortcuts {
+      animation: enrollment-shortcuts-enter 650ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .enrollment-shortcuts__arrow,
+    .enrollment-resources a :global(svg) {
+      transition: transform var(--transition-base);
+    }
+
+    .enrollment-shortcuts a:is(:hover, :focus-visible) .enrollment-shortcuts__arrow {
+      transform: translateY(0.2rem);
+    }
+
+    .enrollment-resources a:is(:hover, :focus-visible) :global(svg) {
+      transform: translateX(0.2rem);
+    }
+
+    @keyframes enrollment-shortcuts-enter {
+      from { transform: translateY(0.7rem); }
     }
   }
 </style>
