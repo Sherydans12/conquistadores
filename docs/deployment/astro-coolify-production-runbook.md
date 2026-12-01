@@ -1,5 +1,17 @@
 # Publicación y rollback de Astro en Coolify
 
+## Imagen base del build
+
+Nixpacks usa la imagen local indicada en `nixpacks.toml`. Esta cambia las
+fuentes APT a un espejo Ubuntu por HTTPS solo en el build de Conquistadores.
+Si se elimina la imagen local o cambia el servidor de build, reconstruirla
+desde la raíz del repositorio en el servidor de Coolify antes de desplegar:
+
+```bash
+docker build --network host -t localhost/conquistadores-nixpacks:ubuntu-1745885067-https \
+  - < docs/deployment/Dockerfile.nixpacks-base
+```
+
 ## Estado verificado
 
 Auditoría de solo lectura realizada el 5 de noviembre de 2026:

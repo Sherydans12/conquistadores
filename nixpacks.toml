@@ -1,0 +1,2 @@
+# Imagen local reproducible con docs/deployment/Dockerfile.nixpacks-base.
+buildImage = 'localhost/conquistadores-nixpacks:ubuntu-1745885067-https'
