@@ -6,6 +6,7 @@ import videoImage from '../assets/images/home/video-un-mundo-de-diferencias.webp
 import wroImage from '../assets/images/activities/world-robot-olympiad-2025.webp';
 import galaImage from '../assets/images/activities/2026/gala-raiz-folclorica-2026/featured.webp';
 import familyImage from '../assets/images/activities/dia-de-la-familia-2025.webp';
+import { enrollmentGuideHref } from './enrollment';
 import { familyPortal } from './family-portal';
 
 export interface Activity {
@@ -21,8 +22,8 @@ export interface Activity {
 export const home = {
   announcement: {
     visible: true,
-    text: 'Calendario de Evaluaciones 2026 actualizado',
-    href: '/documentos/#evaluaciones-2026',
+    text: 'Ya comenzó el proceso de pago de matrículas 2027',
+    href: enrollmentGuideHref,
   },
   hero: {
     image: heroImage,
