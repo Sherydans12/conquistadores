@@ -7,8 +7,10 @@ import HomeFamilyPortalSection from '../components/HomeFamilyPortalSection.astro
 import HomeIdentitySection from '../components/HomeIdentitySection.astro';
 import HomeLearningSection from '../components/HomeLearningSection.astro';
 import InstagramFeed from '../components/InstagramFeed.astro';
+import EnrollmentNotice from '../components/EnrollmentNotice.astro';
 import SectionHeading from '../components/SectionHeading.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { enrollmentGuideHref } from '../data/enrollment';
 import { home } from '../data/home';
 import { site } from '../data/site';
 
@@ -133,13 +135,14 @@ const schoolSections = [
             y encuentra cómo contactar al colegio.
           </p>
         </div>
-        <a class="button button--primary enrollment__link" href="/matriculas-2027/">
-          Ir a Matrículas 2027
+        <a class="button button--primary enrollment__link" href={enrollmentGuideHref}>
+          Ver guía de matrícula
           <ArrowRight size={20} aria-hidden="true" />
         </a>
       </div>
     </section>
   </div>
+  <EnrollmentNotice />
 </BaseLayout>
 
 <script>

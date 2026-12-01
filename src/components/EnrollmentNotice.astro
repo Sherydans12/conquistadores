@@ -1,0 +1,166 @@
+---
+import { ArrowRight, ArrowUpRight, X } from '@lucide/astro';
+import { enrollmentGuideHref } from '../data/enrollment';
+import { familyPortal } from '../data/family-portal';
+---
+
+<dialog class="enrollment-notice" aria-labelledby="enrollment-notice-title" aria-describedby="enrollment-notice-summary" data-enrollment-notice>
+  <div class="enrollment-notice__header">
+    <h2 id="enrollment-notice-title">Matrículas 2027</h2>
+    <form method="dialog">
+      <button class="enrollment-notice__close" aria-label="Cerrar aviso de Matrículas 2027" autofocus>
+        <X size={21} aria-hidden="true" />
+      </button>
+    </form>
+  </div>
+
+  <div class="enrollment-notice__summary" id="enrollment-notice-summary">
+    <p>
+      <strong>Estudiantes que continúan.</strong>
+      Ya puedes pagar la matrícula 2027 si tienes regularizado el saldo 2026.
+    </p>
+    <p>
+      <strong>Estudiantes nuevos de 1.º básico.</strong>
+      Completa la ficha en el Portal, descarga los tres documentos y llévalos impresos al colegio con las firmas correspondientes.
+    </p>
+  </div>
+
+  <div class="enrollment-notice__actions">
+    <a class="button button--primary" href={enrollmentGuideHref} data-enrollment-notice-link>
+      Ver guía de matrícula <ArrowRight size={18} aria-hidden="true" />
+    </a>
+    <a class="enrollment-notice__portal" href={familyPortal.url} target="_blank" rel="noopener noreferrer" data-enrollment-notice-link>
+      Ir al Portal de Pagos <ArrowUpRight size={16} aria-hidden="true" />
+      <span class="sr-only"> (se abre en otra pestaña)</span>
+    </a>
+  </div>
+</dialog>
+
+<script>
+  const notice = document.querySelector<HTMLDialogElement>('[data-enrollment-notice]');
+  const noticeKey = 'conquistadores:matriculas-2027:aviso-visto';
+
+  if (notice && typeof notice.showModal === 'function') {
+    try {
+      if (!sessionStorage.getItem(noticeKey)) {
+        sessionStorage.setItem(noticeKey, '1');
+        notice.showModal();
+        for (const link of notice.querySelectorAll('[data-enrollment-notice-link]')) {
+          link.addEventListener('click', () => notice.close());
+        }
+      }
+    } catch {
+      // El acceso permanente en la portada está disponible si se bloquea el almacenamiento.
+    }
+  }
+</script>
+
+<style>
+  :global(html:has(.enrollment-notice[open])) {
+    overflow: hidden;
+  }
+
+  .enrollment-notice {
+    width: min(36rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: clamp(1.15rem, 4vw, 2rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-block-start: 0.3rem solid var(--color-accent);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-md);
+  }
+
+  .enrollment-notice::backdrop {
+    background: rgb(12 24 55 / 0.69);
+  }
+
+  .enrollment-notice__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding-block-end: 0.8rem;
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .enrollment-notice h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 1.1rem + 2vw, 2.35rem);
+    text-wrap: pretty;
+  }
+
+  .enrollment-notice__close {
+    display: grid;
+    width: 2.75rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: 0.65rem;
+    background: #fff;
+    color: var(--color-primary-deep);
+    cursor: pointer;
+  }
+
+  .enrollment-notice__close:hover {
+    background: var(--color-surface-muted);
+  }
+
+  .enrollment-notice__summary {
+    display: grid;
+    gap: 0.75rem;
+    margin-block: 1rem 1.2rem;
+    line-height: 1.55;
+  }
+
+  .enrollment-notice__summary p {
+    margin: 0;
+  }
+
+  .enrollment-notice__summary strong {
+    display: block;
+    color: var(--color-primary-deep);
+  }
+
+  .enrollment-notice__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1.15rem;
+  }
+
+  .enrollment-notice__actions .button {
+    border-radius: var(--radius-pill);
+  }
+
+  .enrollment-notice__portal {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 750;
+  }
+
+  @media (max-width: 32rem) {
+    .enrollment-notice__actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .enrollment-notice[open] {
+      animation: notice-enter 220ms ease-out;
+    }
+
+    @keyframes notice-enter {
+      from { opacity: 0; transform: translateY(0.45rem); }
+    }
+  }
+</style>

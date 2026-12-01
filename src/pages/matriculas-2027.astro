@@ -2,8 +2,9 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, ClipboardList, FolderOpen, MapPin, Phone } from '@lucide/astro';
 import familyDayImage from '../assets/images/activities/dia-de-la-familia-2025.webp';
 import DocumentList from '../components/documents/DocumentList.astro';
+import EnrollmentGuide2027 from '../components/EnrollmentGuide2027.astro';
 import PageLayout from '../layouts/PageLayout.astro';
-import { enrollment } from '../data/enrollment';
+import { enrollment, enrollmentGuideId } from '../data/enrollment';
 import { site } from '../data/site';
 import {
   ENROLLMENT_DOCUMENTS_EMPTY_MESSAGE,
@@ -17,7 +18,7 @@ const documentCatalogHref = '/documentos/#matriculas-admision-2027';
 const contactHref = '#contacto-matriculas';
 const resources = enrollment.accesses.filter(({ href }) => href !== documentCatalogHref && href !== contactHref);
 const shortcuts = [
-  { href: '#orientacion', label: 'Orientación', icon: ClipboardList },
+  { href: `#${enrollmentGuideId}`, label: 'Guía de matrícula', icon: ClipboardList },
   { href: '#documentos-matriculas-2027', label: 'Documentos', icon: FolderOpen },
   { href: contactHref, label: 'Contacto', icon: Phone },
 ];
@@ -50,6 +51,8 @@ const shortcuts = [
           ))}
         </ul>
       </nav>
+
+      <EnrollmentGuide2027 />
 
       <section class="enrollment-guide" id="orientacion" aria-labelledby="orientacion-title" tabindex="-1">
         <div class="enrollment-heading">

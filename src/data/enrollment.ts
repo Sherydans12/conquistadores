@@ -1,5 +1,8 @@
 import { site } from './site';
 
+export const enrollmentGuideId = 'guia-matricula-2027';
+export const enrollmentGuideHref = `/matriculas-2027/#${enrollmentGuideId}`;
+
 export interface EnrollmentStep {
   number: string;
   title: string;

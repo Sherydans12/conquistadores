@@ -1,0 +1,285 @@
+---
+import { ArrowRight, ArrowUpRight, ClipboardPenLine, CreditCard, FileDown, LogIn, School, UsersRound } from '@lucide/astro';
+import { enrollmentGuideId } from '../data/enrollment';
+import { familyPortal } from '../data/family-portal';
+
+const visualSteps = [
+  { label: 'Ingresa al Portal', icon: LogIn },
+  { label: 'Completa la ficha', icon: ClipboardPenLine },
+  { label: 'Descarga los 3 PDF', icon: FileDown },
+  { label: 'Paga si corresponde', icon: CreditCard },
+  { label: 'Entrega al colegio', icon: School },
+];
+---
+
+<article class="enrollment-post" id={enrollmentGuideId} aria-labelledby="enrollment-post-title" tabindex="-1">
+  <header class="enrollment-post__header">
+    <h2 id="enrollment-post-title">Guía de matrícula 2027</h2>
+    <a class="button button--primary" href={familyPortal.url} target="_blank" rel="noopener noreferrer">
+      Ir al Portal de Pagos <ArrowUpRight size={18} aria-hidden="true" />
+      <span class="sr-only"> (se abre en otra pestaña)</span>
+    </a>
+  </header>
+
+  <section class="enrollment-post__continuing" aria-labelledby="enrollment-continuing-title">
+    <span class="enrollment-post__icon"><UsersRound size={23} aria-hidden="true" /></span>
+    <div>
+      <h3 id="enrollment-continuing-title">Estudiantes que continúan en el colegio</h3>
+      <p>
+        Ya puedes pagar la matrícula 2027 en el Portal de Pagos si tienes regularizado el total del saldo 2026.
+        Si tienes un saldo pendiente, selecciona <strong>2026</strong> en el Portal para revisar y pagar lo adeudado.
+        Una vez regularizado, selecciona <strong>2027</strong> y abre el cargo de matrícula del estudiante.
+      </p>
+    </div>
+  </section>
+
+  <section class="enrollment-post__new" aria-labelledby="enrollment-new-title">
+    <h3 id="enrollment-new-title">Estudiantes nuevos de 1.º básico</h3>
+
+    <figure class="enrollment-visual">
+      <figcaption>El proceso en cinco pasos</figcaption>
+      <ol role="list">
+        {visualSteps.map(({ label, icon: Icon }, index) => {
+          const finalStep = index === visualSteps.length - 1;
+          return (
+            <li>
+              <span class="enrollment-visual__icon"><Icon size={23} aria-hidden="true" /></span>
+              <div>
+                <span class="enrollment-visual__number" aria-hidden="true">Paso {index + 1}</span>
+                <strong>{label}</strong>
+                {finalStep && <p>Lleva los tres documentos impresos y firmados donde corresponda</p>}
+              </div>
+              {!finalStep && <ArrowRight class="enrollment-visual__arrow" size={16} aria-hidden="true" />}
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
+
+    <ol class="enrollment-post__instructions">
+      <li>
+        <strong>Regístrate o inicia sesión.</strong>{' '}
+        Usa el RUT del apoderado que el colegio vinculó al estudiante. Si el Portal no reconoce tu RUT,
+        comunícate con el colegio para verificar el vínculo.
+      </li>
+      <li>
+        <strong>Completa la ficha.</strong>{' '}
+        En la tarjeta del estudiante, abre <strong>Continuar inscripción</strong>. Ingresa los datos solicitados.
+        Puedes guardar un borrador y retomarlo después.
+      </li>
+      <li>
+        <strong>Descarga los tres documentos.</strong>{' '}
+        Guarda la <strong>Ficha de matrícula 2027</strong>, el <strong>Contrato 2027</strong> y las{' '}
+        <strong>Autorizaciones y acta 2027</strong>. Las descargas quedan disponibles en{' '}
+        <strong>Certificados y documentos</strong> para cada hijo.
+      </li>
+      <li>
+        <strong>Paga si tienes un saldo pendiente.</strong>{' '}
+        Después de preparar la ficha y descargar los tres PDF, puedes pagar por Webpay cuando el cargo esté disponible.
+        Si ya pagaste presencialmente, el pago aparecerá en el Portal una vez que el colegio lo registre.
+      </li>
+      <li>
+        <strong>Entrega los documentos en el colegio.</strong>{' '}
+        Lleva los tres impresos. Firma la sección de salud de la ficha, completa y firma el contrato,
+        y firma las secciones correspondientes de las autorizaciones y el acta.
+        Puedes pagar antes de llevar los documentos.
+      </li>
+    </ol>
+  </section>
+</article>
+
+<style>
+  .enrollment-post {
+    margin-block-start: clamp(2rem, 5vw, 4.5rem);
+    padding: clamp(1rem, 3.1vw, 2.65rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+
+  .enrollment-post__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem 1.5rem;
+    margin-block-end: clamp(1.1rem, 3vw, 2rem);
+  }
+
+  .enrollment-post:focus-visible {
+    outline: none;
+  }
+
+  .enrollment-post:focus-visible h2 {
+    border-radius: var(--radius-sm);
+    outline: 3px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+
+  .enrollment-post__header h2 {
+    margin: 0;
+    font-size: clamp(1.65rem, 1.1rem + 2.1vw, 2.9rem);
+    text-wrap: pretty;
+  }
+
+  .enrollment-post__header .button {
+    border-radius: var(--radius-pill);
+  }
+
+  .enrollment-post h3 {
+    margin: 0 0 0.45rem;
+    font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.65rem);
+    text-wrap: pretty;
+  }
+
+  .enrollment-post__continuing {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.9rem;
+    padding: clamp(0.85rem, 2.4vw, 1.5rem);
+    border-radius: var(--radius-md);
+    background: #edf2fa;
+  }
+
+  .enrollment-post__continuing p {
+    max-width: 76ch;
+    margin: 0;
+  }
+
+  .enrollment-post__icon,
+  .enrollment-visual__icon {
+    display: grid;
+    width: 2.65rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border-radius: 0.65rem;
+  }
+
+  .enrollment-post__icon {
+    background: #dce7f8;
+    color: var(--color-primary-deep);
+  }
+
+  .enrollment-post__new {
+    margin-block-start: clamp(1.5rem, 3.5vw, 2.75rem);
+  }
+
+  .enrollment-visual {
+    margin: 0.9rem 0 clamp(1.2rem, 3vw, 2rem);
+    padding: clamp(0.85rem, 2.5vw, 1.6rem);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(122deg, var(--color-primary-deep), var(--color-primary));
+    color: var(--color-surface);
+  }
+
+  .enrollment-visual figcaption {
+    margin-block-end: 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+
+  .enrollment-visual ol {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .enrollment-visual li {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border: 1px solid rgb(255 254 250 / 0.25);
+    border-radius: 0.75rem;
+    background: rgb(255 254 250 / 0.07);
+  }
+
+  .enrollment-visual li:last-child {
+    border-color: transparent;
+    background: #faedc5;
+    color: var(--color-primary-deep);
+  }
+
+  .enrollment-visual__icon {
+    background: rgb(255 254 250 / 0.13);
+    color: #f7d477;
+  }
+
+  .enrollment-visual li:last-child .enrollment-visual__icon {
+    background: var(--color-accent);
+    color: var(--color-primary-deep);
+  }
+
+  .enrollment-visual__number {
+    display: block;
+    margin-block-end: 0.1rem;
+    font-size: var(--font-size-xs);
+  }
+
+  .enrollment-visual strong {
+    display: block;
+    line-height: 1.25;
+  }
+
+  .enrollment-visual p {
+    margin: 0.45rem 0 0;
+    font-size: var(--font-size-sm);
+    font-weight: 650;
+    line-height: 1.45;
+  }
+
+  .enrollment-visual .enrollment-visual__arrow {
+    display: none;
+  }
+
+  .enrollment-post__instructions {
+    display: grid;
+    gap: 0.8rem;
+    max-width: 76ch;
+    margin: 0;
+    padding-inline-start: 1.55rem;
+  }
+
+  .enrollment-post__instructions li {
+    padding-inline-start: 0.22rem;
+  }
+
+  .enrollment-post__instructions li::marker,
+  .enrollment-post__instructions strong {
+    color: var(--color-primary-deep);
+    font-weight: 800;
+  }
+
+  @media (max-width: 32rem) {
+    .enrollment-post__continuing {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.55rem;
+    }
+  }
+
+  @media (min-width: 62rem) {
+    .enrollment-visual ol {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1.3rem;
+    }
+
+    .enrollment-visual li {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      padding: 0.85rem;
+    }
+
+    .enrollment-visual .enrollment-visual__arrow {
+      position: absolute;
+      inset-block-start: 1.55rem;
+      inset-inline-end: -1.2rem;
+      display: block;
+      color: #f7d477;
+    }
+  }
+</style>
