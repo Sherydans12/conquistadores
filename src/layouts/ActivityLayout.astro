@@ -22,6 +22,7 @@ interface Props {
 
 const { activity, previous, next, related = [] } = Astro.props;
 const { data } = activity;
+const familyGalleryId = 'fotos-familiares';
 const featuredImage = resolveActivityImage(data.featuredImage);
 const socialImage = await getImage({
   src: featuredImage,
@@ -118,6 +119,9 @@ const breadcrumbSchema = {
 
       <div class="activity__prose">
         <slot />
+        {!!data.familyGallery?.length && (
+          <p><a href={`#${familyGalleryId}`}>Ir a las fotos familiares</a></p>
+        )}
       </div>
 
       <ActivityGallery
@@ -126,7 +130,18 @@ const breadcrumbSchema = {
         description={data.galleryDescription}
         aspectRatio={data.galleryAspectRatio}
         expanded={data.galleryExpanded}
+        photoViewer={data.galleryPhotoViewer}
       />
+      {data.familyGallery && (
+        <ActivityGallery
+          id={familyGalleryId}
+          images={data.familyGallery}
+          title="Fotografías familiares"
+          aspectRatio="portrait"
+          photoViewer
+          expanded
+        />
+      )}
       <ActivityExternalResources
         resources={data.externalResources ?? []}
         title={data.externalResourcesTitle}

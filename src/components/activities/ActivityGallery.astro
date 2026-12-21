@@ -1,73 +1,64 @@
 ---
 import { Image } from 'astro:assets';
+import { ArrowDownToLine, Expand } from '@lucide/astro';
 import { resolveActivityImage } from '../../data/activities';
 
 interface GalleryImage {
   image: string;
   alt: string;
   caption?: string;
+  downloadUrl?: string;
 }
 
 interface Props {
   images: GalleryImage[];
+  id?: string;
   title?: string;
   description?: string;
-  aspectRatio?: 'classic' | 'wide';
+  aspectRatio?: 'classic' | 'wide' | 'portrait';
   expanded?: boolean;
+  photoViewer?: boolean;
 }
 
 const {
   images,
+  id = 'activity-gallery',
   title = 'Galería de la actividad',
   description,
   aspectRatio = 'classic',
   expanded = false,
+  photoViewer = false,
 } = Astro.props;
 const shouldCollapse = images.length > 12 && !expanded;
+const GridContainer = shouldCollapse ? 'details' : 'div';
+const hasDownloads = images.some((image) => image.downloadUrl);
+const thumbnailSizes = aspectRatio === 'portrait'
+  ? '(min-width: 72rem) 20vw, (min-width: 64rem) 33vw, 50vw'
+  : '(min-width: 64rem) 30vw, (min-width: 42rem) 48vw, 100vw';
 ---
 
 {
   images.length > 0 && (
     <section
+      id={id}
       data-activity-gallery
-      class:list={['activity-gallery', aspectRatio === 'wide' && 'activity-gallery--wide']}
-      aria-labelledby="activity-gallery-title"
+      class:list={[
+        'activity-gallery',
+        aspectRatio !== 'classic' && `activity-gallery--${aspectRatio}`,
+        hasDownloads && 'activity-gallery--downloads',
+        photoViewer && 'activity-gallery--photos',
+      ]}
+      aria-labelledby={`${id}-title`}
     >
       <div class="activity-gallery__heading">
         <div class="activity-gallery__copy">
-          <h2 id="activity-gallery-title">{title}</h2>
+          <h2 id={`${id}-title`}>{title}</h2>
           {description && <p>{description}</p>}
         </div>
-        <span>{images.length} imágenes</span>
+        <span>{images.length === 1 ? '1 imagen' : `${images.length} imágenes`}</span>
       </div>
-      {shouldCollapse ? (
-        <details>
-          <summary>Ver galería completa ({images.length} imágenes)</summary>
-          <div class="activity-gallery__grid">
-            {images.map((item, index) => (
-              <figure>
-                <button
-                  class="activity-gallery__trigger"
-                  type="button"
-                  aria-label={`Ampliar imagen ${index + 1}: ${item.alt}`}
-                  aria-haspopup="dialog"
-                  data-gallery-caption={item.caption ?? item.alt}
-                >
-                  <Image
-                    src={resolveActivityImage(item.image)}
-                    alt={item.alt}
-                    widths={[420, 800, 1200, 1600]}
-                    sizes="(min-width: 64rem) 30vw, (min-width: 42rem) 48vw, 100vw"
-                    quality={80}
-                    loading="lazy"
-                  />
-                </button>
-                {item.caption && <figcaption>{item.caption}</figcaption>}
-              </figure>
-            ))}
-          </div>
-        </details>
-      ) : (
+      <GridContainer>
+        {shouldCollapse && <summary>Ver galería completa ({images.length} imágenes)</summary>}
         <div class="activity-gallery__grid">
           {images.map((item, index) => (
             <figure>
@@ -76,27 +67,42 @@ const shouldCollapse = images.length > 12 && !expanded;
                 type="button"
                 aria-label={`Ampliar imagen ${index + 1}: ${item.alt}`}
                 aria-haspopup="dialog"
-                data-gallery-caption={item.caption ?? item.alt}
+                data-gallery-caption={!photoViewer ? item.caption ?? item.alt : undefined}
+                data-gallery-download={item.downloadUrl}
               >
                 <Image
                   src={resolveActivityImage(item.image)}
                   alt={item.alt}
                   widths={[420, 800, 1200, 1600]}
-                  sizes="(min-width: 64rem) 30vw, (min-width: 42rem) 48vw, 100vw"
+                  sizes={thumbnailSizes}
                   quality={80}
                   loading="lazy"
                 />
+                {photoViewer && (
+                  <span class="activity-gallery__expand"><Expand size={16} aria-hidden="true" /></span>
+                )}
               </button>
-              {item.caption && <figcaption>{item.caption}</figcaption>}
+              {!photoViewer && item.caption && <figcaption>{item.caption}</figcaption>}
+              {item.downloadUrl && (
+                <a
+                  class="activity-gallery__download"
+                  href={item.downloadUrl}
+                  download
+                  aria-label={`Descargar foto ${index + 1} en resolución original`}
+                >
+                  <ArrowDownToLine size={18} aria-hidden="true" />
+                  Descargar
+                </a>
+              )}
             </figure>
           ))}
         </div>
-      )}
+      </GridContainer>
 
-      <dialog class="activity-gallery__dialog" aria-labelledby="activity-gallery-viewer-title">
+      <dialog class="activity-gallery__dialog" aria-labelledby={`${id}-viewer-title`}>
         <div class="activity-gallery__viewer">
           <header class="activity-gallery__viewer-header">
-            <h3 id="activity-gallery-viewer-title">{title}</h3>
+            <h3 id={`${id}-viewer-title`}>{title}</h3>
             <span class="activity-gallery__viewer-count" data-gallery-count role="status" aria-live="polite">
               1 de {images.length}
             </span>
@@ -119,7 +125,39 @@ const shouldCollapse = images.length > 12 && !expanded;
               </svg>
             </button>
           </div>
-          <p class="activity-gallery__viewer-caption" data-gallery-caption-output aria-live="polite"></p>
+          {!photoViewer && (
+            <p class="activity-gallery__viewer-caption" data-gallery-caption-output aria-live="polite"></p>
+          )}
+          {(photoViewer || hasDownloads) && (
+            <footer class="activity-gallery__viewer-footer">
+              {photoViewer && (
+                <div class="activity-gallery__filmstrip" data-gallery-filmstrip role="group" aria-label="Miniaturas">
+                  {images.map((item, index) => (
+                    <button
+                      class="activity-gallery__filmstrip-button"
+                      type="button"
+                      tabindex="-1"
+                      aria-label={`Ver foto ${index + 1}`}
+                    >
+                      <Image
+                        src={resolveActivityImage(item.image)}
+                        alt=""
+                        width={120}
+                        quality={72}
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {hasDownloads && (
+                <a class="activity-gallery__viewer-download" data-gallery-download-link download hidden>
+                  <ArrowDownToLine size={18} aria-hidden="true" />
+                  Descargar foto
+                </a>
+              )}
+            </footer>
+          )}
         </div>
       </dialog>
     </section>
@@ -129,6 +167,7 @@ const shouldCollapse = images.length > 12 && !expanded;
 <style>
   .activity-gallery {
     margin-block-start: var(--space-8);
+    scroll-margin-block-start: 6rem;
   }
 
   .activity-gallery__heading {
@@ -208,6 +247,14 @@ const shouldCollapse = images.length > 12 && !expanded;
     aspect-ratio: 16 / 9;
   }
 
+  .activity-gallery--portrait figure :global(img) {
+    aspect-ratio: 3 / 4;
+  }
+
+  .activity-gallery--downloads figure :global(img) {
+    object-fit: contain;
+  }
+
   figcaption {
     padding: var(--space-3);
     border-block-start: 1px solid var(--color-border);
@@ -225,6 +272,24 @@ const shouldCollapse = images.length > 12 && !expanded;
     cursor: zoom-in;
   }
 
+  .activity-gallery--photos .activity-gallery__trigger {
+    position: relative;
+  }
+
+  .activity-gallery__expand {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inset-block-end: 0.5rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid rgb(255 255 255 / 0.22);
+    border-radius: 0.55rem;
+    background: rgb(9 15 28 / 0.78);
+    color: white;
+  }
+
   .activity-gallery__trigger:focus-visible {
     position: relative;
     z-index: 1;
@@ -234,6 +299,41 @@ const shouldCollapse = images.length > 12 && !expanded;
 
   .activity-gallery__trigger :global(img) {
     transition: transform 180ms ease;
+  }
+
+  .activity-gallery__download,
+  .activity-gallery__viewer-download {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding-inline: var(--space-3);
+    font-size: var(--font-size-sm);
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .activity-gallery__download {
+    border-block-start: var(--border-width) solid var(--color-border);
+    color: var(--color-primary);
+  }
+
+  .activity-gallery__download:hover,
+  .activity-gallery__viewer-download:hover {
+    text-decoration: underline;
+  }
+
+  .activity-gallery__viewer-download {
+    width: fit-content;
+    margin: 0 auto var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-primary-deep);
+  }
+
+  .activity-gallery__viewer-download[hidden] {
+    display: none;
   }
 
   @media (hover: hover) {
@@ -247,7 +347,7 @@ const shouldCollapse = images.length > 12 && !expanded;
     max-width: calc(100% - 2rem);
     max-height: calc(100dvh - 2rem);
     padding: 0;
-    overflow: hidden;
+    overflow: auto;
     border: 1px solid rgb(255 255 255 / 0.2);
     border-radius: var(--radius-md);
     background: var(--color-primary-deep);
@@ -362,6 +462,133 @@ const shouldCollapse = images.length > 12 && !expanded;
     text-align: center;
   }
 
+  .activity-gallery--photos .activity-gallery__dialog {
+    --photo-viewer-max-height: calc(100dvh - 2rem);
+    width: min(calc(100% - 2rem), 82rem);
+    max-height: var(--photo-viewer-max-height);
+    border-radius: 1.125rem;
+    background: #111a2a;
+    box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 0.38);
+  }
+
+  .activity-gallery--photos .activity-gallery__dialog::backdrop {
+    background: rgb(5 9 17 / 0.91);
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--photo-viewer-max-height) - 2px);
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-header,
+  .activity-gallery--photos .activity-gallery__viewer-footer {
+    flex: 0 0 auto;
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-header {
+    padding-block: var(--space-3);
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-count {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    border-radius: 999px;
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-stage {
+    grid-template-rows: minmax(0, 1fr);
+    height: min(72dvh, 48rem);
+    min-height: 0;
+    padding-inline: 4.25rem;
+    border-block: 1px solid rgb(255 255 255 / 0.14);
+    background: #080e18;
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-frame {
+    height: 100%;
+    min-height: 0;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-frame :global(img) {
+    height: 100%;
+    max-height: none;
+  }
+
+  .activity-gallery--photos .activity-gallery__step {
+    border-color: rgb(255 255 255 / 0.36);
+    background: rgb(12 20 35 / 0.82);
+  }
+
+  .activity-gallery--photos .activity-gallery__step:hover {
+    background: #27364e;
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-5);
+  }
+
+  .activity-gallery__filmstrip {
+    position: relative;
+    display: flex;
+    flex: 1;
+    gap: 0.375rem;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 0.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: #566780 transparent;
+  }
+
+  .activity-gallery__filmstrip-button {
+    flex: 0 0 auto;
+    width: 2.75rem;
+    height: 3.5rem;
+    overflow: hidden;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    background: #20304a;
+    opacity: 0.75;
+    cursor: pointer;
+  }
+
+  .activity-gallery__filmstrip-button:hover,
+  .activity-gallery__filmstrip-button[aria-current="true"] {
+    opacity: 1;
+  }
+
+  .activity-gallery__filmstrip-button[aria-current="true"] {
+    border-color: var(--color-accent);
+  }
+
+  .activity-gallery__filmstrip-button :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .activity-gallery--photos .activity-gallery__viewer-download {
+    flex: 0 0 auto;
+    margin: 0;
+    border-radius: 0.65rem;
+    background: var(--color-accent);
+    color: var(--color-primary-deep);
+    white-space: nowrap;
+  }
+
+  .activity-gallery__filmstrip-button:focus-visible,
+  .activity-gallery__viewer-download:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 1px;
+  }
+
   @media (max-width: 41.99rem) {
     .activity-gallery__dialog {
       width: calc(100% - 1rem);
@@ -404,6 +631,44 @@ const shouldCollapse = images.length > 12 && !expanded;
       padding: var(--space-3);
       font-size: var(--font-size-xs);
     }
+
+    .activity-gallery--photos .activity-gallery__dialog {
+      --photo-viewer-max-height: calc(100dvh - 1rem);
+      width: calc(100% - 0.75rem);
+      border-radius: 0.875rem;
+    }
+
+    .activity-gallery--photos .activity-gallery__viewer-stage {
+      padding-inline: 0;
+    }
+
+    .activity-gallery--photos .activity-gallery__viewer-footer {
+      flex-wrap: wrap;
+      gap: var(--space-2);
+      padding: var(--space-2);
+    }
+
+    .activity-gallery--photos .activity-gallery__viewer-download {
+      flex-basis: 100%;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .activity-gallery--photos .activity-gallery__close,
+    .activity-gallery--photos .activity-gallery__step {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
+
+  @media (max-width: 41.99rem) and (min-width: 30rem) and (orientation: landscape) {
+    .activity-gallery--photos .activity-gallery__viewer-footer {
+      flex-wrap: nowrap;
+    }
+
+    .activity-gallery--photos .activity-gallery__viewer-download {
+      flex-basis: auto;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -418,9 +683,22 @@ const shouldCollapse = images.length > 12 && !expanded;
     }
   }
 
+  @media (max-width: 41.99rem) {
+    .activity-gallery--portrait .activity-gallery__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+  }
+
   @media (min-width: 64rem) {
     .activity-gallery__grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .activity-gallery--portrait .activity-gallery__grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 </style>
@@ -441,12 +719,14 @@ const shouldCollapse = images.length > 12 && !expanded;
       const closeButton = gallery.querySelector<HTMLButtonElement>('[data-gallery-close]');
       const previousButton = gallery.querySelector<HTMLButtonElement>('[data-gallery-previous]');
       const nextButton = gallery.querySelector<HTMLButtonElement>('[data-gallery-next]');
+      const downloadLink = gallery.querySelector<HTMLAnchorElement>('[data-gallery-download-link]');
+      const filmstrip = gallery.querySelector<HTMLElement>('[data-gallery-filmstrip]');
+      const filmstripButtons = Array.from(filmstrip?.querySelectorAll('button') ?? []);
 
       if (
         !triggers.length ||
         !dialog ||
         !viewer ||
-        !caption ||
         !counter ||
         !closeButton ||
         !previousButton ||
@@ -459,6 +739,8 @@ const shouldCollapse = images.length > 12 && !expanded;
       let activeTrigger: HTMLButtonElement | null = null;
 
       const showImage = (index: number) => {
+        const previousThumbnail = filmstripButtons[currentIndex];
+        const moveThumbnailFocus = previousThumbnail === document.activeElement;
         currentIndex = (index + triggers.length) % triggers.length;
         const trigger = triggers[currentIndex];
         const thumbnail = trigger.querySelector<HTMLImageElement>('img');
@@ -466,25 +748,71 @@ const shouldCollapse = images.length > 12 && !expanded;
         if (!thumbnail) return;
 
         const image = document.createElement('img');
-        image.src = thumbnail.src;
-        image.srcset = thumbnail.srcset;
         image.sizes = '(min-width: 64rem) 82vw, 94vw';
+        image.srcset = thumbnail.srcset;
+        image.src = thumbnail.src;
         image.alt = thumbnail.alt;
         image.decoding = 'async';
         image.loading = 'eager';
         viewer.replaceChildren(image);
-        caption.textContent = trigger.dataset.galleryCaption || thumbnail.alt;
+        if (caption) caption.textContent = trigger.dataset.galleryCaption || thumbnail.alt;
         counter.textContent = `${currentIndex + 1} de ${triggers.length}`;
+
+        const selectedThumbnail = filmstripButtons[currentIndex];
+        if (filmstrip && selectedThumbnail) {
+          previousThumbnail?.removeAttribute('aria-current');
+          previousThumbnail?.setAttribute('tabindex', '-1');
+          selectedThumbnail.setAttribute('aria-current', 'true');
+          selectedThumbnail.tabIndex = 0;
+          filmstrip.scrollTo({
+            left: selectedThumbnail.offsetLeft - (filmstrip.clientWidth - selectedThumbnail.offsetWidth) / 2,
+            behavior: 'instant',
+          });
+          if (moveThumbnailFocus) selectedThumbnail.focus({ preventScroll: true });
+        }
+
+        if (downloadLink) {
+          const downloadUrl = trigger.dataset.galleryDownload;
+          downloadLink.hidden = !downloadUrl;
+          if (downloadUrl) {
+            downloadLink.href = downloadUrl;
+          } else {
+            downloadLink.removeAttribute('href');
+          }
+        }
       };
 
       triggers.forEach((trigger, index) => {
         trigger.addEventListener('click', () => {
           activeTrigger = trigger;
-          showImage(index);
           dialog.showModal();
+          showImage(index);
           closeButton.focus({ preventScroll: true });
         });
       });
+      filmstripButtons.forEach((button, index) => {
+        button.addEventListener('click', () => showImage(index));
+      });
+
+      if (filmstrip) {
+        let swipeStart: Touch | undefined;
+        viewer.addEventListener('touchstart', (event) => {
+          swipeStart = event.touches.length === 1 ? event.touches[0] : undefined;
+        }, { passive: true });
+        viewer.addEventListener('touchcancel', () => { swipeStart = undefined; }, { passive: true });
+        viewer.addEventListener('touchend', (event) => {
+          const start = swipeStart;
+          swipeStart = undefined;
+          const end = event.changedTouches[0];
+          if (!start || !end || start.identifier !== end.identifier || event.touches.length) return;
+
+          const horizontalDistance = end.clientX - start.clientX;
+          const verticalDistance = end.clientY - start.clientY;
+          if (Math.abs(horizontalDistance) > Math.max(40, Math.abs(verticalDistance))) {
+            showImage(currentIndex + (horizontalDistance < 0 ? 1 : -1));
+          }
+        }, { passive: true });
+      }
 
       closeButton.addEventListener('click', () => dialog.close());
       previousButton.addEventListener('click', () => showImage(currentIndex - 1));

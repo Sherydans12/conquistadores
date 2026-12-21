@@ -8,6 +8,12 @@ const activityImage = z.object({
   caption: z.string().trim().min(1).optional(),
 });
 
+const familyPhoto = activityImage.extend({
+  downloadUrl: z
+    .string()
+    .regex(/^\/descargas\/actividades\/(?:[a-z0-9-]+\/)+[a-z0-9_-]+\.(?:jpe?g|png|webp)$/i),
+});
+
 const externalResource = z.object({
   label: z.string().trim().min(1),
   url: z.url(),
@@ -40,8 +46,10 @@ const activities = defineCollection({
       gallery: z.array(activityImage).optional(),
       galleryTitle: z.string().trim().min(1).optional(),
       galleryDescription: z.string().trim().min(1).optional(),
-      galleryAspectRatio: z.enum(['classic', 'wide']).optional(),
+      galleryAspectRatio: z.enum(['classic', 'wide', 'portrait']).optional(),
       galleryExpanded: z.boolean().optional(),
+      galleryPhotoViewer: z.boolean().optional(),
+      familyGallery: z.array(familyPhoto).optional(),
       externalResources: z.array(externalResource).optional(),
       externalResourcesTitle: z.string().trim().min(1).optional(),
       externalResourcesDescription: z.string().trim().min(1).optional(),
