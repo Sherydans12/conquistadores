@@ -3,6 +3,9 @@ export interface NavigationItem {
   href: string;
 }
 
+export const readingPlanTitle = 'Plan Lector 2027';
+export const readingPlanHref = '/documentos/#plan-lector';
+
 export const primaryNavigation: NavigationItem[] = [
   { label: 'Inicio', href: '/' },
   { label: 'Quiénes somos', href: '/quienes-somos/' },
@@ -26,7 +29,7 @@ export const documentHubNavigation: NavigationItem[] = [
     label: 'Evaluaciones 2026',
     href: '/documentos/#evaluaciones-2026',
   },
-  { label: 'Plan lector 2026', href: '/documentos/#plan-lector' },
+  { label: readingPlanTitle, href: readingPlanHref },
   { label: 'Reglamentos', href: '/documentos/#reglamentos' },
 ];
 

@@ -1,0 +1,376 @@
+---
+import { ArrowRight, ArrowUpRight, BookOpenText, ClipboardList, X } from '@lucide/astro';
+import { enrollmentGuideHref } from '../data/enrollment';
+import { familyPortal } from '../data/family-portal';
+import { readingPlanHref, readingPlanTitle } from '../data/navigation';
+---
+
+<dialog class="home-notice" aria-label="Avisos del colegio" data-home-notice>
+  <div class="home-notice__header">
+    <form method="dialog">
+      <button class="home-notice__close" aria-label="Cerrar avisos" autofocus>
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+
+    <div class="home-notice__tabs" role="tablist" aria-label="Avisos">
+      <button id="home-notice-reading-tab" type="button" role="tab" aria-selected="true" aria-controls="home-notice-reading">
+        <BookOpenText size={18} aria-hidden="true" />
+        Plan Lector
+      </button>
+      <button id="home-notice-enrollment-tab" type="button" role="tab" aria-selected="false" aria-controls="home-notice-enrollment" tabindex="-1">
+        <ClipboardList size={18} aria-hidden="true" />
+        Matrículas
+      </button>
+    </div>
+  </div>
+
+  <div class="home-notice__panels">
+    <section id="home-notice-reading" class="home-notice__reading" role="tabpanel" aria-labelledby="home-notice-reading-tab">
+      <div class="home-notice__reading-copy">
+        <h2>{readingPlanTitle}</h2>
+        <p>Consulta las lecturas complementarias y domiciliarias de tu curso.</p>
+        <a class="button button--primary" href={readingPlanHref}>
+          Ver planes por curso <ArrowRight size={18} aria-hidden="true" />
+        </a>
+      </div>
+      <div class="home-notice__book" aria-hidden="true">
+        <BookOpenText size={62} stroke-width={1.5} />
+      </div>
+    </section>
+
+    <section id="home-notice-enrollment" class="home-notice__enrollment" role="tabpanel" aria-labelledby="home-notice-enrollment-tab" hidden>
+      <h2>Matrículas 2027</h2>
+      <dl class="home-notice__instructions">
+        <div>
+          <dt>Estudiantes que continúan</dt>
+          <dd>Ya puedes pagar la matrícula 2027 si tienes regularizado el saldo 2026.</dd>
+        </div>
+        <div>
+          <dt>Alumnos nuevos</dt>
+          <dd>Completa la ficha en el Portal, descarga los tres documentos y llévalos impresos al colegio con las firmas correspondientes.</dd>
+        </div>
+      </dl>
+      <div class="home-notice__actions">
+        <a class="button button--primary" href={enrollmentGuideHref}>
+          Ver guía de matrícula <ArrowRight size={18} aria-hidden="true" />
+        </a>
+        <a class="home-notice__portal" href={familyPortal.url} target="_blank" rel="noopener noreferrer">
+          Ir al Portal de Pagos <ArrowUpRight size={16} aria-hidden="true" />
+          <span class="sr-only"> (se abre en otra pestaña)</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+  const notice = document.querySelector<HTMLDialogElement>('[data-home-notice]');
+
+  if (notice && typeof notice.showModal === 'function') {
+    const tabs = Array.from(notice.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls') ?? ''));
+    const noticeKey = 'conquistadores:plan-lector-2027:aviso-visto';
+
+    function selectTab(selected: number) {
+      tabs.forEach((tab, index) => {
+        const active = index === selected;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        const panel = panels[index];
+        if (panel) panel.hidden = !active;
+      });
+      notice?.scrollTo(0, 0);
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(index));
+      tab.addEventListener('keydown', (event) => {
+        let destination: number;
+        switch (event.key) {
+          case 'ArrowLeft':
+            destination = (index - 1 + tabs.length) % tabs.length;
+            break;
+          case 'ArrowRight':
+            destination = (index + 1) % tabs.length;
+            break;
+          case 'Home':
+            destination = 0;
+            break;
+          case 'End':
+            destination = tabs.length - 1;
+            break;
+          default:
+            return;
+        }
+        event.preventDefault();
+        selectTab(destination);
+        tabs[destination].focus({ preventScroll: true });
+      });
+    });
+
+    for (const link of notice.querySelectorAll('a')) {
+      link.addEventListener('click', () => notice.close());
+    }
+
+    try {
+      if (!sessionStorage.getItem(noticeKey)) {
+        notice.showModal();
+        sessionStorage.setItem(noticeKey, '1');
+      }
+    } catch {
+      // La franja superior ofrece el acceso permanente.
+    }
+  }
+</script>
+
+<style>
+  :global(html:has(.home-notice[open])) {
+    overflow: hidden;
+  }
+
+  .home-notice {
+    width: min(42rem, calc(100% - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-md);
+  }
+
+  .home-notice::backdrop {
+    background: rgb(12 24 55 / 0.73);
+  }
+
+  .home-notice__header {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-block-end: var(--border-width) solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .home-notice__header form {
+    grid-area: 1 / 2;
+  }
+
+  .home-notice__tabs {
+    grid-area: 1 / 1;
+    display: grid;
+    max-width: 25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-soft);
+  }
+
+  .home-notice__tabs button,
+  .home-notice__close {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    color: var(--color-primary-deep);
+    cursor: pointer;
+  }
+
+  .home-notice__tabs button {
+    gap: var(--space-2);
+    padding: 0.4rem var(--space-2);
+    background: transparent;
+    font-size: var(--font-size-sm);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .home-notice__tabs button:hover,
+  .home-notice__close:hover {
+    background: var(--color-surface-muted);
+  }
+
+  .home-notice__tabs button[aria-selected="true"] {
+    background: var(--color-primary-deep);
+    color: var(--color-surface);
+  }
+
+  .home-notice__close {
+    width: 2.75rem;
+    background: var(--color-surface-soft);
+  }
+
+  .home-notice__panels {
+    padding: var(--space-5);
+  }
+
+  .home-notice h2 {
+    margin: 0;
+    font-size: var(--font-size-2xl);
+    letter-spacing: -0.025em;
+  }
+
+  .home-notice__reading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: var(--color-primary-deep);
+    color: var(--color-surface);
+  }
+
+  .home-notice [role="tabpanel"][hidden] {
+    display: none;
+  }
+
+  .home-notice__reading h2 {
+    color: inherit;
+  }
+
+  .home-notice__reading p {
+    max-width: 34ch;
+    margin-block: var(--space-3) var(--space-5);
+    color: rgb(255 254 250 / 0.86);
+  }
+
+  .home-notice__reading a:focus-visible {
+    outline-color: var(--color-surface);
+  }
+
+  .home-notice__book {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    width: 7.5rem;
+    aspect-ratio: 1;
+    margin-inline-end: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--color-primary);
+    color: var(--color-accent);
+    box-shadow: var(--shadow-md);
+  }
+
+  .home-notice__book::before,
+  .home-notice__book::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border: 1px solid rgb(255 254 250 / 0.25);
+    border-radius: inherit;
+    content: '';
+  }
+
+  .home-notice__book::before {
+    transform: rotate(-9deg);
+  }
+
+  .home-notice__book::after {
+    transform: rotate(9deg);
+  }
+
+  .home-notice__enrollment {
+    padding: var(--space-2);
+  }
+
+  .home-notice__instructions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    margin-block: var(--space-4) var(--space-5);
+    border-block: var(--border-width) solid var(--color-border);
+  }
+
+  .home-notice__instructions dt {
+    margin-block-end: var(--space-1);
+    color: var(--color-primary-deep);
+    font-weight: 800;
+  }
+
+  .home-notice__instructions dd {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.55;
+  }
+
+  .home-notice__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .home-notice__portal {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    color: var(--color-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 750;
+    text-underline-offset: 0.18em;
+  }
+
+  @media (max-width: 34rem) {
+    .home-notice__header,
+    .home-notice__panels {
+      padding: var(--space-3);
+    }
+
+    .home-notice__header {
+      gap: var(--space-2);
+    }
+
+    .home-notice__reading {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--space-5);
+    }
+
+    .home-notice__book {
+      display: none;
+    }
+
+    .home-notice__instructions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-notice__actions {
+      align-items: stretch;
+      flex-direction: column;
+    }
+  }
+
+  @media (max-width: 23rem) {
+    .home-notice__tabs button svg {
+      display: none;
+    }
+
+    .home-notice__reading .button {
+      padding-inline: var(--space-3);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home-notice[open] {
+      animation: notice-enter 220ms ease-out;
+    }
+
+    @keyframes notice-enter {
+      from { opacity: 0; transform: translateY(0.4rem); }
+    }
+  }
+</style>

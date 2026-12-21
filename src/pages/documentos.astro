@@ -7,6 +7,7 @@ import DocumentCard from '../components/documents/DocumentCard.astro';
 import DocumentList from '../components/documents/DocumentList.astro';
 import DocumentSearch from '../components/documents/DocumentSearch.astro';
 import ExternalServiceCard from '../components/documents/ExternalServiceCard.astro';
+import { readingPlanTitle } from '../data/navigation';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   ENROLLMENT_DOCUMENTS_EMPTY_MESSAGE,
@@ -52,7 +53,7 @@ const years = Array.from(
 const documentSections = [
   { id: 'matriculas-admision-2027', label: 'Matrículas 2027', icon: ClipboardList },
   { id: 'evaluaciones-2026', label: 'Evaluaciones 2026', icon: CalendarDays },
-  { id: 'plan-lector', label: 'Plan lector', icon: BookOpen },
+  { id: 'plan-lector', label: readingPlanTitle, icon: BookOpen },
   { id: 'reglamentos', label: 'Reglamentos', icon: ShieldCheck },
   { id: 'documentos-institucionales', label: 'Institucionales', icon: Landmark },
   { id: 'matriculas-admision-anteriores', label: 'Matrículas anteriores', icon: FolderOpen },
@@ -139,7 +140,7 @@ const documentSections = [
 
             <DocumentList
               id="plan-lector"
-              title="Plan lector 2026"
+              title={readingPlanTitle}
               description="Planes de lecturas complementarias y domiciliarias por nivel."
               documents={readingPlanDocuments}
               rows
