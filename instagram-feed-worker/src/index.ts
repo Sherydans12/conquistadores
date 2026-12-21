@@ -1,3 +1,5 @@
+import { excludedInstagramPostIds } from '../../src/data/instagram.ts';
+
 interface Env {
   INSTAGRAM_ACCESS_TOKEN: string;
   INSTAGRAM_USER_ID: string;
@@ -67,11 +69,6 @@ const MEDIA_PATH = '/api/instagram-media/';
 const ARCHIVE_KEY = 'instagram-posts-v1';
 const META_MEDIA_FETCH_LIMIT = 20;
 const EXCLUDED_MEDIA_TYPES = new Set(['VIDEO', 'REELS']);
-const DEFAULT_EXCLUDED_POST_IDS = [
-  '17952797223319805',
-  '18071758166783635',
-  '18159668395459796',
-];
 
 function allowedOrigin(origin: string | null, env: Env): string | null {
   if (!origin) return null;
@@ -108,8 +105,12 @@ function diagnosticErrorName(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
 }
 
-function cacheKey(path: string, variant: string): Request {
-  return new Request(`https://instagram-feed-cache.invalid${path}?version=5&variant=${encodeURIComponent(variant)}`);
+function cacheKey(path: string, variant: string, excludedIds: ReadonlySet<string>): Request {
+  const url = new URL(path, 'https://instagram-feed-cache.invalid');
+  url.searchParams.set('version', '5');
+  url.searchParams.set('variant', variant);
+  url.searchParams.set('excluded', [...excludedIds].sort().join(','));
+  return new Request(url);
 }
 
 function allowedMediaUrl(value: string | undefined): string | null {
@@ -206,6 +207,8 @@ async function fetchInstagramMedia(request: Request, env: Env): Promise<Response
   if (!postId || !/^[A-Za-z0-9_-]{1,80}$/.test(postId) || !Number.isInteger(index) || index < 0 || extra !== undefined) {
     return new Response('Not found', { status: 404 });
   }
+  const excludedIds = getExcludedPostIds(env.INSTAGRAM_EXCLUDED_POST_IDS);
+  if (excludedIds.has(postId)) return new Response('Not found', { status: 404 });
 
   const key = `posts/${postId}/${index}`;
   const cachedObject = await env.INSTAGRAM_MEDIA_ARCHIVE.get(key);
@@ -236,7 +239,7 @@ async function fetchInstagramMedia(request: Request, env: Env): Promise<Response
     if (!metaResponse.ok) return new Response('Image unavailable', { status: 502 });
 
     const media = await metaResponse.json() as InstagramMedia;
-    const refreshed = filterAndLimitPosts([media], getExcludedPostIds(env.INSTAGRAM_EXCLUDED_POST_IDS), 1)[0];
+    const refreshed = filterAndLimitPosts([media], excludedIds, 1)[0];
     if (!refreshed) return new Response('Image unavailable', { status: 502 });
     sourceUrl = refreshed.mediaUrls?.[index] || (index === 0 ? refreshed.mediaUrl : undefined);
     if (!sourceUrl) return new Response('Not found', { status: 404 });
@@ -263,7 +266,7 @@ async function fetchInstagramMedia(request: Request, env: Env): Promise<Response
 
 export function getExcludedPostIds(configuredIds = ''): Set<string> {
   const additionalIds = configuredIds.split(',').map((id) => id.trim()).filter(Boolean);
-  return new Set([...DEFAULT_EXCLUDED_POST_IDS, ...additionalIds]);
+  return new Set([...excludedInstagramPostIds, ...additionalIds]);
 }
 
 export function filterAndLimitPosts(
@@ -326,8 +329,9 @@ async function handleFeed(request: Request, env: Env): Promise<Response> {
   }
 
   const limit = Math.min(12, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '6', 10) || 6));
+  const excludedIds = getExcludedPostIds(env.INSTAGRAM_EXCLUDED_POST_IDS);
   const cache = (globalThis.caches as CacheStorage & { default: Cache }).default;
-  const key = cacheKey(FEED_PATH, String(limit));
+  const key = cacheKey(FEED_PATH, String(limit), excludedIds);
   const cached = await cache.match(key);
   if (cached) return json(await cached.json(), 200, origin);
 
@@ -383,7 +387,6 @@ async function handleFeed(request: Request, env: Env): Promise<Response> {
     }
 
     const result = (await response.json()) as InstagramMediaResponse;
-    const excludedIds = getExcludedPostIds(env.INSTAGRAM_EXCLUDED_POST_IDS);
     const recentPosts = filterAndLimitPosts(result.data || [], excludedIds, META_MEDIA_FETCH_LIMIT);
     let archiveReady = false;
     if (env.INSTAGRAM_FEED_ARCHIVE && env.INSTAGRAM_MEDIA_ARCHIVE) {
@@ -430,15 +433,17 @@ async function handleArchive(request: Request, env: Env): Promise<Response> {
   }
 
   try {
+    const excludedIds = getExcludedPostIds(env.INSTAGRAM_EXCLUDED_POST_IDS);
     const requestedId = url.searchParams.get('id');
     if (requestedId) {
+      if (excludedIds.has(requestedId)) return json({ posts: [] }, 200, origin);
       const archived = await readArchivedPosts(env);
       const post = archived.find((candidate) => candidate.id === requestedId);
       return json({ posts: post ? [publicPost(post, request, env)] : [] }, 200, origin);
     }
 
     const cache = (globalThis.caches as CacheStorage & { default: Cache }).default;
-    const key = cacheKey(ARCHIVE_PATH, 'all');
+    const key = cacheKey(ARCHIVE_PATH, 'all', excludedIds);
     const cached = await cache.match(key);
     if (cached) return json(await cached.json(), 200, origin);
 
@@ -492,11 +497,15 @@ async function handleArchive(request: Request, env: Env): Promise<Response> {
     const result = await response.json() as InstagramMediaResponse;
     const recentPosts = filterAndLimitPosts(
       result.data || [],
-      getExcludedPostIds(env.INSTAGRAM_EXCLUDED_POST_IDS),
+      excludedIds,
       META_MEDIA_FETCH_LIMIT,
     );
     const archivedPosts = await refreshArchive(env, recentPosts);
-    const payload = { posts: archivedPosts.map((post) => publicPost(post, request, env)) };
+    const payload = {
+      posts: archivedPosts
+        .filter((post) => !excludedIds.has(post.id))
+        .map((post) => publicPost(post, request, env)),
+    };
     await cache.put(key, new Response(JSON.stringify(payload), {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',

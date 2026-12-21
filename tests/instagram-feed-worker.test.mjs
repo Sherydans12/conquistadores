@@ -99,7 +99,16 @@ test('archives new posts without replacing earlier ones and serves an ID lookup'
   const cachesDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'caches');
   const originalFetch = globalThis.fetch;
   const entries = new Map();
+  const excludedId = '18126866072071249';
+  const excludedPost = {
+    id: excludedId,
+    mediaType: 'IMAGE',
+    mediaUrl: 'https://cdninstagram.example/excluded.jpg',
+    permalink: 'https://www.instagram.com/p/excluded/',
+    timestamp: '2026-11-04T10:00:00Z',
+  };
   const archived = [
+    excludedPost,
     {
       id: 'older-post',
       mediaType: 'IMAGE',
@@ -129,7 +138,10 @@ test('archives new posts without replacing earlier ones and serves an ID lookup'
       archived.splice(0, archived.length, ...JSON.parse(value));
     },
   };
-  const bucket = { async get() { return null; }, async put() {} };
+  const bucket = {
+    async get() { throw new Error('Excluded media must be rejected before reading R2'); },
+    async put() {},
+  };
   globalThis.fetch = async (input, init) => {
     const apiUrl = new URL(input);
     assert.equal(apiUrl.searchParams.get('limit'), '20');
@@ -162,13 +174,20 @@ test('archives new posts without replacing earlier ones and serves an ID lookup'
     assert.deepEqual(payload.posts.map((post) => post.id), ['new-post', 'older-post']);
     assert.equal(payload.posts[0].mediaUrl, 'https://worker.example/api/instagram-media/new-post/0');
     assert.equal(payload.posts[0].mediaUrls[0], 'https://worker.example/api/instagram-media/new-post/0');
-    assert.equal(archived.length, 2);
+    assert.equal(archived.length, 3);
+    assert(archived.some((post) => post.id === excludedId));
     assert.equal(entries.size, 1);
 
     const lookup = await worker.fetch(new Request('https://worker.example/api/instagram-archive?id=older-post', {
       headers: { Origin: 'http://localhost:4322' },
     }), env);
     assert.deepEqual((await lookup.json()).posts.map((post) => post.id), ['older-post']);
+
+    const excluded = await worker.fetch(new Request(`https://worker.example/api/instagram-archive?id=${excludedId}`), env);
+    assert.deepEqual(await excluded.json(), { posts: [] });
+
+    const excludedMedia = await worker.fetch(new Request(`https://worker.example/api/instagram-media/${excludedId}/0`), env);
+    assert.equal(excludedMedia.status, 404);
   } finally {
     globalThis.fetch = originalFetch;
     if (cachesDescriptor) Object.defineProperty(globalThis, 'caches', cachesDescriptor);

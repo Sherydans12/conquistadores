@@ -22,9 +22,9 @@ display fields needed by the homepage and caches the result for 15 minutes.
 
 ## Feed exclusions
 
-`INSTAGRAM_EXCLUDED_POST_IDS` accepts comma-separated Instagram media IDs. The
-three institutional posts currently excluded are also kept in the Worker source
-as permanent defaults, so they remain filtered if the variable is omitted.
+`INSTAGRAM_EXCLUDED_POST_IDS` accepts additional comma-separated Instagram media
+IDs. The Worker and the site use the defaults in `src/data/instagram.ts`. Excluded
+posts are omitted from the feed, archive, direct lookup and media responses.
 Standalone `VIDEO` and `REELS` media are filtered before the requested limit is
 applied. Photo carousels include every available image in `mediaUrls`, while
 `mediaUrl` remains the first image for the homepage preview and older clients.

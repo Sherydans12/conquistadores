@@ -98,7 +98,8 @@ const pageSchema = {
 
 <style>
   .page-content {
-    overflow: clip;
+    /* Leave room above the content for panels that overlap the hero. */
+    overflow-x: clip;
   }
 
   .page-content :global(.page-section) {

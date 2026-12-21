@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import { excludedInstagramPostIds } from '../src/data/instagram.ts';
 
 const componentSource = await readFile(new URL('../src/components/InstagramFeed.astro', import.meta.url), 'utf8');
 const componentScript = componentSource.match(/<script>\s*([\s\S]*?)\s*<\/script>/)?.[1];
@@ -56,6 +57,7 @@ function mountFeed(fetchImpl) {
   more.hidden = true;
   const section = new FakeElement();
   section.dataset.feedUrl = 'https://worker.example/api/instagram-feed';
+  section.dataset.excludedPostIds = excludedInstagramPostIds.join(',');
   section.querySelector = (selector) => ({
     '[data-feed-status]': status,
     '[data-feed-skeleton]': skeleton,
@@ -97,6 +99,16 @@ const videoPost = {
   mediaUrl: 'https://cdninstagram.example/video-1.mp4',
   permalink: 'https://www.instagram.com/reel/video-1/',
 };
+
+test('keeps an excluded post out of the homepage when the feed still contains it', async () => {
+  const hiddenPost = { ...post, id: '18126866072071249' };
+  const { feature, grid } = mountFeed(async () =>
+    new Response(JSON.stringify({ posts: [hiddenPost, post] })),
+  );
+  await flushPromises();
+  assert.equal(feature.children[0]?.href, '/instagram/publicacion/?id=post-1');
+  assert.equal(grid.children.length, 0);
+});
 
 test('keeps the loading message until the feed response is ready', async () => {
   let resolveFetch;

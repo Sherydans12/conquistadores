@@ -5,6 +5,7 @@ import activityHeroImage from '../../assets/images/activities/patio-colegio-bann
 import ActivityArchiveCard from '../../components/activities/ActivityArchiveCard.astro';
 import ActivityArchiveSearch from '../../components/activities/ActivityArchiveSearch.astro';
 import { sortActivities } from '../../data/activities';
+import { excludedInstagramPostIds } from '../../data/instagram';
 import { absoluteUrl, site } from '../../data/site';
 import PageLayout from '../../layouts/PageLayout.astro';
 
@@ -74,6 +75,7 @@ const collectionSchema = {
         data-instagram-archive-status
         data-archive-url={instagramArchiveUrl.toString()}
         data-feed-url={instagramFeedUrl}
+        data-excluded-post-ids={excludedInstagramPostIds.join(',')}
         role="status"
         aria-live="polite"
       >
@@ -161,6 +163,7 @@ const collectionSchema = {
   const resultCount = document.querySelector<HTMLElement>('#activity-results-count');
   const emptyState = document.querySelector<HTMLElement>('#activity-empty');
   const archiveStatus = document.querySelector<HTMLElement>('[data-instagram-archive-status]');
+  const excludedPostIds = new Set(archiveStatus?.dataset.excludedPostIds?.split(','));
   const archiveTemplate = document.querySelector<HTMLTemplateElement>('[data-instagram-activity-template]');
   const groupTemplate = document.querySelector<HTMLTemplateElement>('[data-instagram-activity-group-template]');
   const instagramArchiveUrl = archiveStatus?.dataset.archiveUrl;
@@ -364,6 +367,7 @@ const collectionSchema = {
         const candidate = post as Record<string, unknown>;
         if (
           typeof candidate.id !== 'string' ||
+          excludedPostIds.has(candidate.id) ||
           typeof candidate.mediaType !== 'string' ||
           !['IMAGE', 'CAROUSEL_ALBUM'].includes(candidate.mediaType.toUpperCase()) ||
           typeof candidate.mediaUrl !== 'string' || !/^https:\/\//i.test(candidate.mediaUrl) ||
@@ -395,6 +399,7 @@ const collectionSchema = {
           const candidate = post as Record<string, unknown>;
           if (
             typeof candidate.id !== 'string' ||
+            excludedPostIds.has(candidate.id) ||
             typeof candidate.mediaType !== 'string' ||
             !['IMAGE', 'CAROUSEL_ALBUM'].includes(candidate.mediaType.toUpperCase()) ||
             typeof candidate.mediaUrl !== 'string' || !/^https:\/\//i.test(candidate.mediaUrl) ||
@@ -437,10 +442,6 @@ const collectionSchema = {
 </script>
 
 <style>
-  :global(.page-content):has(> .archive) {
-    overflow-clip-margin: 2rem;
-  }
-
   .archive {
     padding-block-end: clamp(3rem, 6vw, 5.5rem);
     background:

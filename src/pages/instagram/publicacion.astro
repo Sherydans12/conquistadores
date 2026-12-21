@@ -1,5 +1,6 @@
 ---
 import { ArrowLeft, ArrowRight, ExternalLink, Image as ImageIcon } from '@lucide/astro';
+import { excludedInstagramPostIds } from '../../data/instagram';
 import { site } from '../../data/site';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
@@ -18,7 +19,14 @@ archiveUrl.search = '';
   type="article"
   noindex
 >
-  <section class="instagram-story" data-instagram-story data-feed-url={feedUrl} data-archive-url={archiveUrl.toString()} aria-busy="true">
+  <section
+    class="instagram-story"
+    data-instagram-story
+    data-feed-url={feedUrl}
+    data-archive-url={archiveUrl.toString()}
+    data-excluded-post-ids={excludedInstagramPostIds.join(',')}
+    aria-busy="true"
+  >
     <div class="container instagram-story__container">
       <a class="instagram-story__back" href="/#instagram-feed">
         <ArrowLeft size={18} aria-hidden="true" />
@@ -133,6 +141,7 @@ archiveUrl.search = '';
 
   if (root) {
     const endpoint = root.dataset.feedUrl;
+    const excludedPostIds = new Set(root.dataset.excludedPostIds?.split(','));
     const archiveEndpoint = root.dataset.archiveUrl;
     const loading = root.querySelector<HTMLElement>('[data-story-loading]');
     const error = root.querySelector<HTMLElement>('[data-story-error]');
@@ -155,6 +164,7 @@ archiveUrl.search = '';
       if (!post || typeof post !== 'object') return false;
       const candidate = post as InstagramPost;
       return typeof candidate.id === 'string' &&
+        !excludedPostIds.has(candidate.id) &&
         typeof candidate.mediaType === 'string' &&
         typeof candidate.mediaUrl === 'string' &&
         /^https:\/\//i.test(candidate.mediaUrl) &&
@@ -527,13 +537,15 @@ archiveUrl.search = '';
     };
 
     const requestedId = new URLSearchParams(window.location.search).get('id');
-    const cachedPost = requestedId ? readCachedPost(requestedId) : undefined;
 
     if (!requestedId) {
       fail('El enlace no identifica una publicación. Vuelve al feed para elegir una.');
+    } else if (excludedPostIds.has(requestedId)) {
+      fail('Esta publicación ya no está disponible en el sitio. Puedes ver otras publicaciones en Actividades.');
     } else if (!endpoint || !loading || !error || !article) {
       fail('No pudimos preparar esta publicación. Vuelve al feed e inténtalo otra vez.');
     } else {
+      const cachedPost = readCachedPost(requestedId);
       const requestPosts = async (url: string) => {
         const response = await fetch(url, {
           cache: 'no-store',

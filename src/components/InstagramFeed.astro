@@ -1,5 +1,6 @@
 ---
 import { ArrowRight, Plus } from '@lucide/astro';
+import { excludedInstagramPostIds } from '../data/instagram';
 
 const feedUrl =
   import.meta.env.PUBLIC_INSTAGRAM_FEED_URL ||
@@ -12,6 +13,7 @@ const feedUrl =
   aria-labelledby="instagram-feed-title"
   data-instagram-feed
   data-feed-url={feedUrl}
+  data-excluded-post-ids={excludedInstagramPostIds.join(',')}
 >
   <div class="container">
     <div class="instagram-feed__heading">
@@ -77,6 +79,7 @@ const feedUrl =
 
   document.querySelectorAll<HTMLElement>('[data-instagram-feed]').forEach((section) => {
     const endpoint = section.dataset.feedUrl;
+    const excludedPostIds = new Set(section.dataset.excludedPostIds?.split(','));
     const status = section.querySelector<HTMLElement>('[data-feed-status]');
     const skeleton = section.querySelector<HTMLElement>('[data-feed-skeleton]');
     const layout = section.querySelector<HTMLElement>('[data-feed-layout]');
@@ -214,6 +217,7 @@ const feedUrl =
           ? posts.filter((post) =>
               post &&
               typeof post.id === 'string' &&
+              !excludedPostIds.has(post.id) &&
               typeof post.mediaType === 'string' &&
               !excludedMediaTypes.has(post.mediaType.toUpperCase()) &&
               (post.caption === undefined || typeof post.caption === 'string') &&
