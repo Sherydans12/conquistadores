@@ -197,6 +197,11 @@ test('Matrículas 2027 incluye solo documentos published + public del año y cat
         currentDocument,
         {
           ...currentDocument,
+          id: 'school-supplies-2027',
+          slug: 'utiles-2027-1-basico',
+        },
+        {
+          ...currentDocument,
           id: 'historical-display',
           slug: 'historical-display',
           status: 'historical',

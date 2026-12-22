@@ -1,6 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isSchoolSuppliesDocument } from '../src/lib/cms/documents.ts';
 import { assertDocumentSnapshot } from '../src/lib/cms/types.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,14 +86,22 @@ for (const [label, html] of [
 if (!documentsHtml.includes('Matrículas y admisión 2027')) {
   errors.push('/documentos/ omite la sección principal de Matrículas 2027.');
 }
-if (!documentsHtml.includes('Matrículas y admisión — años anteriores')) {
-  errors.push('/documentos/ no identifica los documentos de años anteriores.');
+const suppliesSection = documentsHtml.match(/<section\b[^>]* id="utiles-escolares"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '';
+if (!suppliesSection.includes('Lista de útiles 2027')) {
+  errors.push('/documentos/ omite la sección Lista de útiles 2027.');
 }
-if (!documentsHtml.includes('utiles-2026-1-basico')) {
-  errors.push('/documentos/ dejó de publicar el catálogo normalizado de 2026.');
+const documentNavigation = documentsHtml.match(/<nav\b[^>]* data-document-jump[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
+const firstSections = [...documentNavigation.matchAll(/data-document-jump-target="([^"]+)"/g)];
+if (firstSections[0]?.[1] !== 'plan-lector' || firstSections[1]?.[1] !== 'utiles-escolares') {
+  errors.push('/documentos/ debe mostrar el Plan Lector y los útiles al inicio del menú.');
 }
-if (enrollmentHtml.includes('utiles-2026-1-basico')) {
-  errors.push('/matriculas-2027/ presenta un documento de 2026 como contenido 2027.');
+for (const supplies of activeSnapshotDocuments.filter(isSchoolSuppliesDocument)) {
+  if (!suppliesSection.includes(supplies.slug)) {
+    errors.push(`/documentos/ omite la lista de útiles ${supplies.slug}.`);
+  }
+  if (enrollmentHtml.includes(supplies.slug)) {
+    errors.push(`/matriculas-2027/ incluye la lista de útiles ${supplies.slug}.`);
+  }
 }
 for (const html of [homeHtml, enrollmentHtml]) {
   if (!html.includes('href="https://portal.edupay.baselogic.cl/"')) {

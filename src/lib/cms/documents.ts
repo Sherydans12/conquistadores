@@ -38,6 +38,10 @@ export interface LoadDocumentOptions {
   timeoutMs?: number;
 }
 
+export function isSchoolSuppliesDocument(document: Pick<PublicDocument, 'category' | 'slug'>): boolean {
+  return document.category === 'matriculas' && /^(?:lista-de-)?utiles(?:-|$)/.test(document.slug);
+}
+
 export function getEnrollmentDocuments2027(
   catalog: DocumentCatalog,
 ): PublicDocument[] {
@@ -45,6 +49,7 @@ export function getEnrollmentDocuments2027(
     (document) =>
       document.category === 'matriculas' &&
       document.year === 2027 &&
+      !isSchoolSuppliesDocument(document) &&
       document.status !== 'historical' &&
       document.status !== 'external',
   );

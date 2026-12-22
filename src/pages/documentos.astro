@@ -1,7 +1,7 @@
 ---
 import {
   Archive, ArrowUp, BookOpen, CalendarDays, ClipboardList, FileText,
-  FolderOpen, Landmark, Link2, Phone, ShieldCheck,
+  Landmark, Link2, Pencil, Phone, ShieldCheck,
 } from '@lucide/astro';
 import DocumentCard from '../components/documents/DocumentCard.astro';
 import DocumentList from '../components/documents/DocumentList.astro';
@@ -12,6 +12,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   ENROLLMENT_DOCUMENTS_EMPTY_MESSAGE,
   getEnrollmentDocuments2027,
+  isSchoolSuppliesDocument,
   loadDocumentCatalog,
 } from '../lib/cms/documents';
 
@@ -28,16 +29,13 @@ const evaluationDocuments = getPublicDocumentsByCategory('evaluaciones');
 const readingPlanDocuments = getPublicDocumentsByCategory('plan-lector');
 const regulationDocuments = getPublicDocumentsByCategory('reglamentos');
 const enrollmentDocuments2027 = getEnrollmentDocuments2027(catalog);
-const previousEnrollmentDocuments = publicDocuments.filter(
-  (document) =>
-    document.category === 'matriculas' && document.year === 2026,
-);
+const schoolSuppliesTitle = 'Lista de útiles 2027';
+const schoolSuppliesDocuments = getPublicDocumentsByCategory('matriculas').filter(isSchoolSuppliesDocument);
 const institutionalDocuments = getPublicDocumentsByCategory('institucionales');
 const featuredDocuments = publicDocuments.filter((document) => document.featured);
 const publicHistoricalDocuments = publicDocuments.filter(
   (document) =>
-    document.status === 'historical' &&
-    !(document.category === 'matriculas' && document.year === 2026),
+    document.status === 'historical',
 );
 const publicExternalServices = publicDocuments.filter(
   (document) => document.status === 'external',
@@ -51,12 +49,12 @@ const years = Array.from(
 ).sort((left, right) => right - left);
 
 const documentSections = [
+  { id: 'plan-lector', label: readingPlanTitle, icon: BookOpen },
+  { id: 'utiles-escolares', label: schoolSuppliesTitle, icon: Pencil },
   { id: 'matriculas-admision-2027', label: 'Matrículas 2027', icon: ClipboardList },
   { id: 'evaluaciones-2026', label: 'Evaluaciones 2026', icon: CalendarDays },
-  { id: 'plan-lector', label: readingPlanTitle, icon: BookOpen },
   { id: 'reglamentos', label: 'Reglamentos', icon: ShieldCheck },
   { id: 'documentos-institucionales', label: 'Institucionales', icon: Landmark },
-  { id: 'matriculas-admision-anteriores', label: 'Matrículas anteriores', icon: FolderOpen },
   { id: 'protocolos', label: 'Protocolos internos', icon: FileText },
   { id: 'archivo-historico', label: 'Archivo histórico', icon: Archive },
   { id: 'servicios-externos', label: 'Servicios externos', icon: Link2 },
@@ -65,15 +63,15 @@ const documentSections = [
 
 <BaseLayout
   title="Documentos | Colegio Conquistadores"
-  description="Consulta documentos públicos del Colegio Conquistadores, incluida la sección de Matrículas y admisión 2027, reglamentos, planes de lectura y archivos de años anteriores."
+  description="Consulta el Plan Lector 2027, las listas de útiles escolares, los documentos de matrícula, los reglamentos y los archivos del Colegio Conquistadores."
   canonicalPath="/documentos/"
 >
   <header class="documents-hero">
     <div class="container documents-hero__inner">
       <h1>Documentos</h1>
       <p>
-        Consulta los documentos de Matrículas y admisión 2027, calendarios de
-        evaluaciones, planes de lectura, reglamentos y archivos de años anteriores.
+        Consulta el Plan Lector 2027, las listas de útiles escolares, los documentos
+        de matrícula, los calendarios de evaluaciones y los reglamentos.
       </p>
     </div>
   </header>
@@ -123,6 +121,23 @@ const documentSections = [
 
           <div class="document-groups" data-document-groups>
             <DocumentList
+              id="plan-lector"
+              title={readingPlanTitle}
+              description="Planes de lecturas complementarias y domiciliarias por nivel."
+              documents={readingPlanDocuments}
+              rows
+            />
+
+            <DocumentList
+              id="utiles-escolares"
+              title={schoolSuppliesTitle}
+              description="Listas de materiales escolares por curso."
+              documents={schoolSuppliesDocuments}
+              emptyMessage="Las listas de útiles se publicarán aquí cuando estén disponibles."
+              rows
+            />
+
+            <DocumentList
               id="matriculas-admision-2027"
               title="Matrículas y admisión 2027"
               documents={enrollmentDocuments2027}
@@ -139,14 +154,6 @@ const documentSections = [
             />
 
             <DocumentList
-              id="plan-lector"
-              title={readingPlanTitle}
-              description="Planes de lecturas complementarias y domiciliarias por nivel."
-              documents={readingPlanDocuments}
-              rows
-            />
-
-            <DocumentList
               id="reglamentos"
               title="Reglamentos y convivencia"
               description="Reglamentos y orientaciones para la comunidad educativa."
@@ -159,15 +166,6 @@ const documentSections = [
               title="Documentos institucionales"
               description="Documentos sobre el proyecto educativo y la organización del colegio."
               documents={institutionalDocuments}
-              rows
-            />
-
-            <DocumentList
-              id="matriculas-admision-anteriores"
-              title="Matrículas y admisión — años anteriores"
-              description="Documentos del proceso de Matrículas 2026, conservados como referencia histórica. No corresponden a los requisitos de 2027."
-              documents={previousEnrollmentDocuments}
-              archive
               rows
             />
 
