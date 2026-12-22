@@ -5,6 +5,8 @@ export interface NavigationItem {
 
 export const readingPlanTitle = 'Plan Lector 2027';
 export const readingPlanHref = '/documentos/#plan-lector';
+export const schoolSuppliesId = 'utiles-escolares';
+export const schoolSuppliesHref = `/documentos/#${schoolSuppliesId}`;
 
 export const primaryNavigation: NavigationItem[] = [
   { label: 'Inicio', href: '/' },

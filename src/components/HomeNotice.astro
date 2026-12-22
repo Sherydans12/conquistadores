@@ -2,7 +2,7 @@
 import { ArrowRight, ArrowUpRight, BookOpenText, ClipboardList, X } from '@lucide/astro';
 import { enrollmentGuideHref } from '../data/enrollment';
 import { familyPortal } from '../data/family-portal';
-import { readingPlanHref, readingPlanTitle } from '../data/navigation';
+import { readingPlanHref, schoolSuppliesHref } from '../data/navigation';
 ---
 
 <dialog class="home-notice" aria-label="Avisos del colegio" data-home-notice>
@@ -16,7 +16,7 @@ import { readingPlanHref, readingPlanTitle } from '../data/navigation';
     <div class="home-notice__tabs" role="tablist" aria-label="Avisos">
       <button id="home-notice-reading-tab" type="button" role="tab" aria-selected="true" aria-controls="home-notice-reading">
         <BookOpenText size={18} aria-hidden="true" />
-        Plan Lector
+        Lecturas y útiles
       </button>
       <button id="home-notice-enrollment-tab" type="button" role="tab" aria-selected="false" aria-controls="home-notice-enrollment" tabindex="-1">
         <ClipboardList size={18} aria-hidden="true" />
@@ -28,11 +28,16 @@ import { readingPlanHref, readingPlanTitle } from '../data/navigation';
   <div class="home-notice__panels">
     <section id="home-notice-reading" class="home-notice__reading" role="tabpanel" aria-labelledby="home-notice-reading-tab">
       <div class="home-notice__reading-copy">
-        <h2>{readingPlanTitle}</h2>
-        <p>Consulta las lecturas complementarias y domiciliarias de tu curso.</p>
-        <a class="button button--primary" href={readingPlanHref}>
-          Ver planes por curso <ArrowRight size={18} aria-hidden="true" />
-        </a>
+        <h2>Plan Lector y lista de útiles 2027</h2>
+        <p>Encuentra las lecturas y los materiales escolares de tu curso.</p>
+        <div class="home-notice__actions">
+          <a class="button button--primary" href={readingPlanHref}>
+            Ver Plan Lector <ArrowRight size={18} aria-hidden="true" />
+          </a>
+          <a class="button button--secondary" href={schoolSuppliesHref}>
+            Ver lista de útiles <ArrowRight size={18} aria-hidden="true" />
+          </a>
+        </div>
       </div>
       <div class="home-notice__book" aria-hidden="true">
         <BookOpenText size={62} stroke-width={1.5} />
@@ -70,7 +75,7 @@ import { readingPlanHref, readingPlanTitle } from '../data/navigation';
   if (notice && typeof notice.showModal === 'function') {
     const tabs = Array.from(notice.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const panels = tabs.map((tab) => document.getElementById(tab.getAttribute('aria-controls') ?? ''));
-    const noticeKey = 'conquistadores:plan-lector-2027:aviso-visto';
+    const noticeKey = 'conquistadores:lecturas-y-utiles-2027:aviso-visto';
 
     function selectTab(selected: number) {
       tabs.forEach((tab, index) => {

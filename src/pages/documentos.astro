@@ -7,7 +7,7 @@ import DocumentCard from '../components/documents/DocumentCard.astro';
 import DocumentList from '../components/documents/DocumentList.astro';
 import DocumentSearch from '../components/documents/DocumentSearch.astro';
 import ExternalServiceCard from '../components/documents/ExternalServiceCard.astro';
-import { readingPlanTitle } from '../data/navigation';
+import { readingPlanTitle, schoolSuppliesId } from '../data/navigation';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   ENROLLMENT_DOCUMENTS_EMPTY_MESSAGE,
@@ -50,7 +50,7 @@ const years = Array.from(
 
 const documentSections = [
   { id: 'plan-lector', label: readingPlanTitle, icon: BookOpen },
-  { id: 'utiles-escolares', label: schoolSuppliesTitle, icon: Pencil },
+  { id: schoolSuppliesId, label: schoolSuppliesTitle, icon: Pencil },
   { id: 'matriculas-admision-2027', label: 'Matrículas 2027', icon: ClipboardList },
   { id: 'evaluaciones-2026', label: 'Evaluaciones 2026', icon: CalendarDays },
   { id: 'reglamentos', label: 'Reglamentos', icon: ShieldCheck },
@@ -129,7 +129,7 @@ const documentSections = [
             />
 
             <DocumentList
-              id="utiles-escolares"
+              id={schoolSuppliesId}
               title={schoolSuppliesTitle}
               description="Listas de materiales escolares por curso."
               documents={schoolSuppliesDocuments}
