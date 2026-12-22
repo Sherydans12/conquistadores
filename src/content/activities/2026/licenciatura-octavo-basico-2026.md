@@ -7,6 +7,7 @@ slug: "licenciatura-octavo-basico-2026"
 historicalPath: "/2026/12/18/licenciatura-octavo-basico-2026/"
 featuredImage: "/src/assets/images/activities/2026/licenciatura-octavo-basico-2026/featured.webp"
 featuredAlt: "Estudiantes de 8° básico frente al escenario durante la ceremonia de licenciatura 2026."
+featured: true
 reviewStatus: "reviewed"
 contentQuality: "full"
 category: "Comunidad"

@@ -1,10 +1,37 @@
 ---
 import { ArrowRight, Plus } from '@lucide/astro';
+import { getImage } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import { resolveActivityImage } from '../data/activities';
 import { excludedInstagramPostIds } from '../data/instagram';
 
 const feedUrl =
   import.meta.env.PUBLIC_INSTAGRAM_FEED_URL ||
   'https://conquistadores-instagram-feed.nicolas-18-111.workers.dev/api/instagram-feed';
+
+const activities = await getCollection(
+  'activities',
+  ({ data }) => data.featured && data.sourcePostId === undefined,
+);
+const featuredActivities = await Promise.all(
+  activities.map(async ({ data }) => {
+    const source = resolveActivityImage(data.featuredImage);
+    const image = await getImage({
+      src: source,
+      width: Math.min(source.width, 960),
+      format: 'webp',
+      quality: 82,
+    });
+    return {
+      href: data.historicalPath,
+      title: data.title,
+      excerpt: data.description,
+      timestamp: data.publishDate.toISOString(),
+      mediaUrl: image.src,
+      mediaAlt: data.featuredAlt,
+    };
+  }),
+);
 ---
 
 <section
@@ -14,6 +41,7 @@ const feedUrl =
   data-instagram-feed
   data-feed-url={feedUrl}
   data-excluded-post-ids={excludedInstagramPostIds.join(',')}
+  data-featured-activities={JSON.stringify(featuredActivities)}
 >
   <div class="container">
     <div class="instagram-feed__heading">
@@ -67,10 +95,20 @@ const feedUrl =
 
   type FeedResponse = { posts: InstagramPost[] };
 
+  type ActivityCardData = {
+    href: string;
+    title: string;
+    excerpt: string;
+    timestamp?: string;
+    mediaUrl: string;
+    mediaAlt?: string;
+  };
+
   const formatter = new Intl.DateTimeFormat('es-CL', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'America/Santiago',
   });
   const postCacheKey = 'conquistadores-instagram-feed:posts:v2';
   const companionCount = 3;
@@ -91,6 +129,8 @@ const feedUrl =
 
     if (!endpoint || !status || !skeleton || !layout || !feature || !grid || !more || !moreLabel || !moreGrid) return;
 
+    const featuredActivities = JSON.parse(section.dataset.featuredActivities ?? '[]') as ActivityCardData[];
+
     const showStatus = (message: string) => {
       status.textContent = message;
       status.hidden = false;
@@ -99,7 +139,7 @@ const feedUrl =
       more.hidden = true;
     };
 
-    const formatPostDate = (post: InstagramPost) => {
+    const parsePostDate = (post: ActivityCardData) => {
       const date = post.timestamp ? new Date(post.timestamp) : null;
       return date && !Number.isNaN(date.getTime()) ? date : null;
     };
@@ -117,13 +157,13 @@ const feedUrl =
       return excerpt.length > 180 ? `${excerpt.slice(0, 177).trimEnd()}…` : excerpt;
     };
 
-    const createMedia = (post: InstagramPost, featured: boolean) => {
+    const createMedia = (post: ActivityCardData, featured: boolean) => {
       const mediaFrame = document.createElement('span');
       mediaFrame.className = 'instagram-feed__media';
 
       const image = document.createElement('img');
       image.className = 'instagram-feed__visual';
-      image.alt = getPostTitle(post);
+      image.alt = post.mediaAlt ?? post.title;
       image.loading = 'lazy';
       image.decoding = 'async';
       image.width = 960;
@@ -148,14 +188,14 @@ const feedUrl =
       return mediaFrame;
     };
 
-    const renderPost = (post: InstagramPost, featured = false) => {
-      const date = formatPostDate(post);
-      const title = getPostTitle(post);
+    const renderPost = (post: ActivityCardData, featured = false) => {
+      const date = parsePostDate(post);
+      const { title } = post;
       const link = document.createElement('a');
       link.className = featured
         ? 'instagram-feed__post instagram-feed__post--featured'
         : 'instagram-feed__post';
-      link.href = `/instagram/publicacion/?id=${encodeURIComponent(post.id)}`;
+      link.href = post.href;
       link.setAttribute('aria-label', `Leer publicación: ${title}`);
 
       const content = document.createElement('div');
@@ -176,11 +216,10 @@ const feedUrl =
 
       content.append(meta, heading);
       if (featured) {
-        const excerptText = getPostExcerpt(post);
-        if (excerptText) {
+        if (post.excerpt) {
           const excerpt = document.createElement('p');
           excerpt.className = 'instagram-feed__post-excerpt';
-          excerpt.textContent = excerptText;
+          excerpt.textContent = post.excerpt;
           content.append(excerpt);
         }
 
@@ -192,6 +231,39 @@ const feedUrl =
       }
       link.append(createMedia(post, featured), content);
       return link;
+    };
+
+    const renderFeed = (posts: InstagramPost[], emptyMessage: string) => {
+      const instagramCards = posts.map((post): ActivityCardData => ({
+        href: `/instagram/publicacion/?id=${encodeURIComponent(post.id)}`,
+        title: getPostTitle(post),
+        excerpt: getPostExcerpt(post),
+        timestamp: post.timestamp,
+        mediaUrl: post.mediaUrl,
+      }));
+      const [latest, ...rest] = [...featuredActivities, ...instagramCards]
+        .sort((a, b) => (parsePostDate(b)?.getTime() ?? 0) - (parsePostDate(a)?.getTime() ?? 0))
+        .slice(0, postLimit);
+
+      if (!latest) {
+        showStatus(emptyMessage);
+        return;
+      }
+
+      const companions = rest.slice(0, companionCount);
+      const additional = rest.slice(companionCount);
+      feature.replaceChildren(renderPost(latest, true));
+      grid.replaceChildren(...companions.map((post) => renderPost(post)));
+      grid.hidden = companions.length === 0;
+      layout.hidden = false;
+      status.hidden = true;
+      skeleton.hidden = true;
+
+      moreGrid.replaceChildren(...additional.map((post) => renderPost(post)));
+      moreLabel.textContent = additional.length === 1
+        ? 'Ver 1 publicación más'
+        : `Ver ${additional.length} publicaciones más`;
+      more.hidden = additional.length === 0;
     };
 
     const saveCachedPosts = (posts: InstagramPost[]) => {
@@ -233,30 +305,11 @@ const feedUrl =
             )
           : [];
 
-        if (validPosts.length === 0) {
-          showStatus('Aún no hay publicaciones disponibles. Visita Instagram para ver las novedades.');
-          return;
-        }
-
-        saveCachedPosts(validPosts);
-        status.hidden = true;
-        skeleton.hidden = true;
-
-        const companions = validPosts.slice(1, 1 + companionCount);
-        const additional = validPosts.slice(1 + companionCount, postLimit);
-        feature.replaceChildren(renderPost(validPosts[0], true));
-        grid.replaceChildren(...companions.map((post) => renderPost(post)));
-        grid.hidden = companions.length === 0;
-        layout.hidden = false;
-
-        moreGrid.replaceChildren(...additional.map((post) => renderPost(post)));
-        moreLabel.textContent = additional.length === 1
-          ? 'Ver 1 publicación más'
-          : `Ver ${additional.length} publicaciones más`;
-        more.hidden = additional.length === 0;
+        if (validPosts.length > 0) saveCachedPosts(validPosts);
+        renderFeed(validPosts, 'Aún no hay publicaciones disponibles. Visita Instagram para ver las novedades.');
       })
       .catch(() => {
-        showStatus('No pudimos cargar las publicaciones ahora. Puedes verlas directamente en Instagram.');
+        renderFeed([], 'No pudimos cargar las publicaciones ahora. Puedes verlas directamente en Instagram.');
       });
   });
 </script>

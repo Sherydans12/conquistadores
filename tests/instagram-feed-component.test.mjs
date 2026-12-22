@@ -43,7 +43,7 @@ class FakeElement {
   }
 }
 
-function mountFeed(fetchImpl) {
+function mountFeed(fetchImpl, featuredActivities = []) {
   const status = new FakeElement('p');
   status.textContent = 'Cargando publicaciones de Instagram…';
   const skeleton = new FakeElement('div');
@@ -58,6 +58,7 @@ function mountFeed(fetchImpl) {
   const section = new FakeElement();
   section.dataset.feedUrl = 'https://worker.example/api/instagram-feed';
   section.dataset.excludedPostIds = excludedInstagramPostIds.join(',');
+  section.dataset.featuredActivities = JSON.stringify(featuredActivities);
   section.querySelector = (selector) => ({
     '[data-feed-status]': status,
     '[data-feed-skeleton]': skeleton,
@@ -98,6 +99,15 @@ const videoPost = {
   mediaType: 'VIDEO',
   mediaUrl: 'https://cdninstagram.example/video-1.mp4',
   permalink: 'https://www.instagram.com/reel/video-1/',
+};
+
+const graduation = {
+  href: '/2026/12/18/licenciatura-octavo-basico-2026/',
+  title: 'Licenciatura de 8° Básico 2026',
+  excerpt: 'Ceremonia de licenciatura.',
+  timestamp: '2026-12-18T15:00:00Z',
+  mediaUrl: '/_astro/licenciatura.webp',
+  mediaAlt: 'Estudiantes en la ceremonia.',
 };
 
 test('keeps an excluded post out of the homepage when the feed still contains it', async () => {
@@ -198,4 +208,45 @@ test('groups the latest post, three companions, and up to three additional posts
     if (additionalCount === 1) assert.equal(moreLabel.textContent, 'Ver 1 publicación más');
     if (additionalCount === 3) assert.equal(moreLabel.textContent, 'Ver 3 publicaciones más');
   }
+});
+
+test('moves an editorial activity through the homepage as newer Instagram posts arrive', async () => {
+  const newerPosts = Array.from({ length: 7 }, (_, index) => ({
+    ...post,
+    id: `new-${index + 1}`,
+    timestamp: `2026-12-${19 + index}T12:00:00Z`,
+  }));
+
+  for (const [newerCount, expectedPosition] of [[0, 0], [1, 1], [4, 4], [7, -1]]) {
+    const posts = [post, ...newerPosts.slice(0, newerCount)];
+    const { feature, grid, moreGrid } = mountFeed(
+      async () => Response.json({ posts }),
+      [graduation],
+    );
+    await flushPromises();
+
+    const cards = [...feature.children, ...grid.children, ...moreGrid.children];
+    assert.equal(cards.findIndex((card) => card.href === graduation.href), expectedPosition);
+    assert.equal(cards.length, Math.min(posts.length + 1, 7));
+    if (newerCount === 0) {
+      const [media, content] = cards[0].children;
+      assert.equal(content.children[1].textContent, graduation.title);
+      assert.equal(media.children[0].src, graduation.mediaUrl);
+      assert.equal(media.children[0].alt, graduation.mediaAlt);
+    } else {
+      assert.equal(cards[0].href, `/instagram/publicacion/?id=new-${newerCount}`);
+    }
+  }
+});
+
+test('keeps editorial activities visible when Instagram is unavailable', async () => {
+  const { feature, layout, status } = mountFeed(
+    async () => { throw new Error('network unavailable'); },
+    [graduation],
+  );
+  await flushPromises();
+
+  assert.equal(layout.hidden, false);
+  assert.equal(status.hidden, true);
+  assert.equal(feature.children[0]?.href, graduation.href);
 });
